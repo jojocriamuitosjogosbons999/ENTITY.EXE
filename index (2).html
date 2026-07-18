@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ENTITY.EXE</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;user-select:none;}
+  body{
+    font-family:'Tahoma',sans-serif;font-size:11px;
+    background:#3a6ea5;
+    min-height:100vh;overflow:hidden;
+    cursor:default;
+  }
+
+  /* ══ DESKTOP ══ */
+  #desktop{
+    position:fixed;inset:0;bottom:30px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%233a6ea5'/%3E%3Crect width='1' height='1' fill='%234477bb' opacity='.3'/%3E%3C/svg%3E");
+    overflow:hidden;
+  }
+
+  /* ══ ÍCONES DO DESKTOP ══ */
+  .desktop-icon{
+    position:absolute;
+    width:72px;text-align:center;
+    cursor:pointer;padding:4px;border-radius:2px;
+  }
+  .desktop-icon:hover{background:rgba(255,255,255,.15);}
+  .desktop-icon .icon-img{font-size:32px;display:block;margin-bottom:2px;}
+  .desktop-icon .icon-label{
+    color:#fff;font-size:10px;
+    text-shadow:1px 1px 2px #000;
+    word-break:break-word;line-height:1.3;
+  }
+  .desktop-icon.selected{background:rgba(0,100,200,.5);border:1px dotted #fff;}
+
+  /* ══ TASKBAR ══ */
+  #taskbar{
+    position:fixed;bottom:0;left:0;right:0;height:30px;
+    background:linear-gradient(180deg,#245cce 0%,#1a47a5 8%,#2255c0 40%,#1a47a5 100%);
+    border-top:1px solid #0a2a7a;
+    display:flex;align-items:center;z-index:9000;
+  }
+  #startBtn{
+    height:26px;margin:2px 2px 2px 3px;
+    background:linear-gradient(180deg,#4caf50 0%,#2e8b2e 100%);
+    border:1px solid #1a5c1a;border-radius:12px;
+    color:#fff;font-weight:bold;font-size:12px;font-family:'Tahoma',sans-serif;
+    padding:0 10px 0 6px;cursor:pointer;
+    box-shadow:inset 0 1px rgba(255,255,255,.4),0 1px 3px rgba(0,0,0,.5);
+    display:flex;align-items:center;gap:4px;
+  }
+  #startBtn:hover{background:linear-gradient(180deg,#5dbf61 0%,#3aa03a 100%);}
+  #taskbarItems{flex:1;display:flex;align-items:center;gap:2px;padding:0 4px;overflow:hidden;}
+  .taskbar-item{
+    height:22px;min-width:120px;max-width:160px;
+    background:linear-gradient(180deg,#1a47a5 0%,#2255c0 100%);
+    border:1px solid #0a2a7a;border-radius:3px;
+    color:#fff;font-size:10px;font-family:'Tahoma',sans-serif;
+    padding:0 6px;cursor:pointer;display:flex;align-items:center;gap:4px;
+    box-shadow:inset 0 1px rgba(255,255,255,.15);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .taskbar-item.active{background:linear-gradient(180deg,#0d2d7a 0%,#1a47a5 100%);}
+  #clock{
+    color:#fff;font-size:11px;font-family:'Tahoma',sans-serif;
+    padding:0 8px;border-left:1px solid rgba(255,255,255,.2);
+    white-space:nowrap;text-align:center;min-width:60px;
+  }
+
+  /* ══ JANELAS ══ */
+  .window{
+    position:absolute;min-width:200px;min-height:100px;
+    background:#ece9d8;
+    border:2px solid #0a246a;
+    border-radius:4px 4px 0 0;
+    box-shadow:2px 2px 8px rgba(0,0,0,.5);
+    overflow:hidden;z-index:100;
+  }
+  .window.focused{z-index:200;}
+  .titlebar{
+    height:25px;
+    background:linear-gradient(180deg,#245cce 0%,#1a47a5 50%,#1541a0 100%);
+    display:flex;align-items:center;padding:0 4px;gap:4px;
+    cursor:move;
+  }
+  .titlebar.entity{
+    background:linear-gradient(180deg,#8b0000 0%,#5c0000 50%,#3a0000 100%);
+  }
+  .titlebar-icon{font-size:14px;}
+  .titlebar-title{
+    flex:1;color:#fff;font-weight:bold;font-size:11px;
+    font-family:'Tahoma',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .win-btn{
+    width:21px;height:21px;border-radius:3px;border:1px solid rgba(255,255,255,.3);
+    font-size:10px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-family:'Tahoma',sans-serif;
+  }
+  .win-btn.minimize{background:linear-gradient(180deg,#d9d0c0,#bab0a0);}
+  .win-btn.maximize{background:linear-gradient(180deg,#d9d0c0,#bab0a0);}
+  .win-btn.close{background:linear-gradient(180deg,#e05050,#c03030);color:#fff;}
+  .win-btn:hover.close{background:linear-gradient(180deg,#ff4040,#dd2020);}
+  .win-btn:hover.minimize,.win-btn:hover.maximize{background:#c0b8a8;}
+  .menubar{
+    background:#ece9d8;border-bottom:1px solid #aca899;
+    display:flex;gap:0;padding:1px 0;
+  }
+  .menu-item{
+    padding:2px 8px;border-radius:3px;cursor:pointer;
+    font-family:'Tahoma',sans-serif;font-size:11px;
+  }
+  .menu-item:hover{background:#316ac5;color:#fff;}
+  .win-body{padding:8px;overflow:auto;}
+
+  /* ══ FREECLICKMASTER ══ */
+  #fcmBody{
+    display:flex;flex-direction:column;gap:6px;
+    padding:8px;background:#ece9d8;
+    min-height:300px;
+  }
+  #fcmScore{
+    font-size:22px;font-weight:bold;color:#000080;
+    text-align:center;font-family:'Tahoma',sans-serif;
+    padding:4px;border:2px inset #aca899;background:#fff;
+  }
+  #fcmBtn{
+    width:100%;height:60px;
+    background:linear-gradient(180deg,#ddd 0%,#bbb 100%);
+    border:2px outset #aca899;
+    font-size:13px;font-weight:bold;font-family:'Tahoma',sans-serif;
+    cursor:pointer;border-radius:2px;
+    box-shadow:inset 0 1px rgba(255,255,255,.6);
+  }
+  #fcmBtn:active{border-style:inset;background:linear-gradient(180deg,#bbb,#ddd);}
+  .fcm-upgrade{
+    display:flex;align-items:center;gap:6px;
+    padding:4px 6px;background:#fff;border:1px solid #aca899;
+    cursor:pointer;border-radius:2px;
+  }
+  .fcm-upgrade:hover{background:#e8f0ff;}
+  .fcm-upgrade:active{background:#d0e0ff;}
+  .fcm-upgrade .ug-icon{font-size:16px;}
+  .fcm-upgrade .ug-info{flex:1;}
+  .fcm-upgrade .ug-name{font-weight:bold;font-size:10px;}
+  .fcm-upgrade .ug-desc{font-size:9px;color:#666;}
+  .fcm-upgrade .ug-cost{font-size:10px;font-weight:bold;color:#000080;}
+  .fcm-log{
+    background:#000;color:#00ff00;font-family:'Courier New',monospace;
+    font-size:9px;padding:4px;height:60px;overflow-y:auto;border:2px inset #aca899;
+  }
+
+  /* ══ POPUP / ERRO ══ */
+  .popup{
+    position:fixed;z-index:9500;
+    background:#ece9d8;border:2px solid #0a246a;border-radius:4px 4px 0 0;
+    box-shadow:3px 3px 10px rgba(0,0,0,.6);
+    min-width:250px;max-width:320px;
+  }
+  .popup-body{
+    padding:12px;display:flex;gap:10px;align-items:flex-start;
+  }
+  .popup-icon{font-size:28px;flex-shrink:0;}
+  .popup-text{font-size:11px;font-family:'Tahoma',sans-serif;line-height:1.6;color:#000;}
+  .popup-btns{
+    padding:6px 12px 10px;display:flex;justify-content:center;gap:6px;
+  }
+  .popup-btn{
+    min-width:72px;height:23px;
+    background:linear-gradient(180deg,#f0ede0,#d4d0c4);
+    border:2px outset #aca899;font-family:'Tahoma',sans-serif;font-size:11px;
+    cursor:pointer;border-radius:2px;
+  }
+  .popup-btn:hover{background:linear-gradient(180deg,#e0ddd0,#c4c0b4);}
+  .popup-btn:active{border-style:inset;}
+
+  /* ══ BSOD ══ */
+  #bsod{
+    display:none;position:fixed;inset:0;z-index:99999;
+    background:#0000aa;color:#fff;
+    font-family:'Courier New',monospace;font-size:13px;
+    padding:40px 60px;line-height:1.8;
+  }
+
+  /* ══ ENTITY MESSAGES ══ */
+  #entityMsg{
+    display:none;position:fixed;bottom:35px;right:8px;z-index:8000;
+    background:#000;color:#ff0000;border:1px solid #ff0000;
+    font-family:'Courier New',monospace;font-size:10px;
+    padding:6px 10px;max-width:220px;
+    box-shadow:0 0 10px rgba(255,0,0,.3);
+    animation:blink .8s step-end infinite;
+  }
+  @keyframes blink{50%{opacity:.7;}}
+
+  /* GLITCH */
+  @keyframes glitchShake{
+    0%,100%{transform:translate(0,0);}
+    20%{transform:translate(-3px,1px);}
+    40%{transform:translate(3px,-1px);}
+    60%{transform:translate(-2px,2px);}
+    80%{transform:translate(2px,-2px);}
+  }
+  .glitching{animation:glitchShake .15s steps(1) infinite;}
+</style>
+</head>
+<body>
+
+<!-- DESKTOP -->
+<div id="desktop">
+  <!-- ícones do desktop -->
+  <div class="desktop-icon" style="left:20px;top:20px" ondblclick="openWindow('meuComputador')">
+    <span class="icon-img">🖥️</span>
+    <span class="icon-label">Meu Computador</span>
+  </div>
+  <div class="desktop-icon" style="left:20px;top:110px" ondblclick="openWindow('lixeira')">
+    <span class="icon-img">🗑️</span>
+    <span class="icon-label">Lixeira</span>
+  </div>
+  <div class="desktop-icon" style="left:20px;top:200px" ondblclick="openWindow('fcm')">
+    <span class="icon-img">⚡</span>
+    <span class="icon-label">FreeClickMaster.exe</span>
+  </div>
+  <div class="desktop-icon" style="left:20px;top:290px" ondblclick="openWindow('docs')">
+    <span class="icon-img">📁</span>
+    <span class="icon-label">Meus Documentos</span>
+  </div>
+  <div id="entityIcon" class="desktop-icon" style="left:20px;top:380px;display:none" ondblclick="openWindow('entity')">
+    <span class="icon-img">❓</span>
+    <span class="icon-label" id="entityIconLabel">????.exe</span>
+  </div>
+</div>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <button id="startBtn">🪟 Iniciar</button>
+  <div id="taskbarItems"></div>
+  <div id="clock">00:00</div>
+</div>
+
+<!-- ENTITY MESSAGE -->
+<div id="entityMsg"></div>
+
+<!-- BSOD -->
+<div id="bsod">
+  <div style="background:#fff;color:#0000aa;padding:4px 8px;display:inline;">Windows</div><br><br>
+  Um problema foi detectado e o Windows foi encerrado para evitar danos ao seu computador.<br><br>
+  <span style="color:#ffff00;">ENTITY_DETECTED_IN_SYSTEM</span><br><br>
+  Se esta é a primeira vez que você vê esta tela de parada, reinicie o computador. Se esta tela aparecer novamente, siga estes passos:<br><br>
+  Verifique se há novos softwares ou drivers instalados recentemente. Se o problema persistir, desative ou remova o software recém-instalado.<br><br>
+  Informações técnicas:<br>
+  *** STOP: 0x0000007E (0xC0000005, 0xFREECLICKMASTER, 0xF78DA630, 0xF78DA32C)<br><br>
+  <div id="bsodExtra" style="color:#aaaaff;font-size:11px;"></div><br><br>
+  Iniciando dump de memória física...<br>
+  <span id="bsodCount">Contagem do dump: 0</span>
+</div>
+
+<script>
+// ══ ESTADO ══
+let score=0,autoPS=0,clickPow=1;
+let entityLevel=0; // 0=dormindo 1=sussurros 2=presente 3=dominando 4=final
+let windows={};let windowZ=100;
+let totalClicks=0;
+let gameEnded=false;
+
+const UPGRADES=[
+  {id:'u1',name:'Auto Clicker v1',desc:'Clica sozinho 1x/s',icon:'🤖',cost:100,bought:false,fn:()=>autoPS+=1},
+  {id:'u2',name:'Turbo Click',desc:'Dobra o poder de clique',icon:'⚡',cost:500,bought:false,fn:()=>clickPow*=2},
+  {id:'u3',name:'Auto Clicker v2',desc:'+5 cliques/s',icon:'🤖',cost:2000,bought:false,fn:()=>autoPS+=5},
+  {id:'u4',name:'Mega Boost',desc:'×3 pontos por clique',icon:'🚀',cost:5000,bought:false,fn:()=>clickPow*=3},
+  {id:'u5',name:'Auto Clicker v3',desc:'+20 cliques/s',icon:'🤖',cost:15000,bought:false,fn:()=>autoPS+=20},
+  {id:'u6',name:'OVERDRIVE',desc:'×10 tudo',icon:'💥',cost:50000,bought:false,fn:()=>{clickPow*=10;autoPS*=10;}},
+];
+
+// ══ CLOCK ══
+function updateClock(){
+  const d=new Date();
+  document.getElementById('clock').textContent=
+    d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+setInterval(updateClock,1000);updateClock();
+
+function fmt(n){
+  if(n>=1e9)return(n/1e9).toFixed(1)+'B';
+  if(n>=1e6)return(n/1e6).toFixed(1)+'M';
+  if(n>=1e3)return(n/1e3).toFixed(1)+'K';
+  return Math.floor(n).toString();
+}
+
+// ══ JANELAS ══
+function createWindow(id,title,icon,content,w=320,h=300,x,y,entityStyle=false){
+  if(document.getElementById('win_'+id)){focusWindow(id);return;}
+  const win=document.createElement('div');
+  win.className='window'+(entityStyle?' entity-win':'');
+  win.id='win_'+id;
+  w=Math.min(w,window.innerWidth-20);
+  h=Math.min(h,window.innerHeight-60);
+  x=x??Math.random()*(window.innerWidth-w-20)+10;
+  y=y??Math.random()*(window.innerHeight-h-60)+10;
+  win.style.cssText=`width:${w}px;height:${h}px;left:${x}px;top:${y}px;z-index:${++windowZ};`;
+  win.innerHTML=`
+    <div class="titlebar${entityStyle?' entity':''}" onmousedown="startDrag(event,'${id}')">
+      <span class="titlebar-icon">${icon}</span>
+      <span class="titlebar-title">${title}</span>
+      <button class="win-btn minimize" onclick="minimizeWindow('${id}')">_</button>
+      <button class="win-btn maximize" onclick="">□</button>
+      <button class="win-btn close" onclick="closeWindow('${id}')">✕</button>
+    </div>
+    <div class="menubar">
+      <span class="menu-item">Arquivo</span>
+      <span class="menu-item">Editar</span>
+      <span class="menu-item">Exibir</span>
+      <span class="menu-item">Ajuda</span>
+    </div>
+    <div class="win-body" style="height:calc(100% - 50px);overflow:auto;">${content}</div>
+  `;
+  win.onclick=()=>focusWindow(id);
+  document.getElementById('desktop').appendChild(win);
+  windows[id]={title,icon,minimized:false};
+  addTaskbarItem(id,title,icon);
+}
+
+function focusWindow(id){
+  const win=document.getElementById('win_'+id);
+  if(!win)return;
+  win.style.zIndex=++windowZ;
+  document.querySelectorAll('.taskbar-item').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.taskbar-item[data-id="${id}"]`)?.classList.add('active');
+}
+
+function closeWindow(id){
+  document.getElementById('win_'+id)?.remove();
+  document.querySelector(`.taskbar-item[data-id="${id}"]`)?.remove();
+  delete windows[id];
+}
+
+function minimizeWindow(id){
+  const win=document.getElementById('win_'+id);
+  if(!win)return;
+  win.style.display='none';
+  windows[id].minimized=true;
+  document.querySelector(`.taskbar-item[data-id="${id}"]`)?.classList.remove('active');
+}
+
+function addTaskbarItem(id,title,icon){
+  const item=document.createElement('div');
+  item.className='taskbar-item active';
+  item.dataset.id=id;
+  item.innerHTML=`<span>${icon}</span><span>${title}</span>`;
+  item.onclick=()=>{
+    const win=document.getElementById('win_'+id);
+    if(!win)return;
+    if(windows[id]?.minimized){win.style.display='';windows[id].minimized=false;focusWindow(id);}
+    else if(win.style.zIndex==windowZ){minimizeWindow(id);}
+    else focusWindow(id);
+  };
+  document.getElementById('taskbarItems').appendChild(item);
+}
+
+// ══ DRAG ══
+let dragId=null,dragOX=0,dragOY=0;
+function startDrag(e,id){
+  dragId=id;
+  const win=document.getElementById('win_'+id);
+  dragOX=e.clientX-win.offsetLeft;
+  dragOY=e.clientY-win.offsetTop;
+  focusWindow(id);
+}
+document.addEventListener('mousemove',e=>{
+  if(!dragId)return;
+  const win=document.getElementById('win_'+dragId);
+  if(!win)return;
+  win.style.left=Math.max(0,Math.min(e.clientX-dragOX,window.innerWidth-win.offsetWidth))+'px';
+  win.style.top=Math.max(0,Math.min(e.clientY-dragOY,window.innerHeight-60-win.offsetHeight))+'px';
+});
+document.addEventListener('mouseup',()=>dragId=null);
+document.addEventListener('touchstart',e=>{
+  const t=e.target.closest('.titlebar');
+  if(!t)return;
+  const id=t.parentElement.id.replace('win_','');
+  startDrag(e.touches[0],id);
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!dragId)return;e.preventDefault();
+  const win=document.getElementById('win_'+dragId);if(!win)return;
+  win.style.left=Math.max(0,Math.min(e.touches[0].clientX-dragOX,window.innerWidth-win.offsetWidth))+'px';
+  win.style.top=Math.max(0,Math.min(e.touches[0].clientY-dragOY,window.innerHeight-60-win.offsetHeight))+'px';
+},{passive:false});
+document.addEventListener('touchend',()=>dragId=null);
+
+// ══ ABRIR JANELAS ══
+function openWindow(type){
+  if(type==='meuComputador'){
+    createWindow('mc','Meu Computador','🖥️',`
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px;">
+        <div onclick="showPopup('Disco Local (C:) está cheio de arquivos desconhecidos.','⚠️')" style="text-align:center;padding:8px;cursor:pointer;border-radius:2px;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">
+          <div style="font-size:28px;">💾</div><div style="font-size:10px;">Disco Local (C:)</div>
+        </div>
+        <div onclick="showPopup('Dispositivo removível não encontrado.','ℹ️')" style="text-align:center;padding:8px;cursor:pointer;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">
+          <div style="font-size:28px;">💿</div><div style="font-size:10px;">Drive (D:)</div>
+        </div>
+        <div onclick="showPopup('Erro ao acessar rede. Motivo: desconhecido.','❌')" style="text-align:center;padding:8px;cursor:pointer;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">
+          <div style="font-size:28px;">🌐</div><div style="font-size:10px;">Rede</div>
+        </div>
+      </div>
+      <div style="border-top:1px solid #aca899;margin-top:8px;padding-top:6px;font-size:10px;color:#666;">
+        3 objetos | Espaço livre: <span id="freeSpace">2,14 GB</span>
+      </div>`,280,200);
+  }
+  else if(type==='lixeira'){
+    createWindow('trash','Lixeira','🗑️',`
+      <div style="font-size:10px;color:#666;text-align:center;padding:20px;">
+        ${entityLevel>=2?'<div style="color:#ff0000;font-family:Courier New;font-size:9px;margin-bottom:8px;">ARQUIVO NÃO PODE SER DELETADO<br>ACESSO NEGADO</div>':''}
+        <div style="font-size:24px;margin-bottom:6px;">🗑️</div>
+        ${entityLevel>=2?'<div style="font-size:9px;color:#ff0000;">ENTITY_BACKUP.dat — 0 bytes — PERMANENTE</div>':'A Lixeira está vazia.'}
+      </div>`,240,180);
+  }
+  else if(type==='docs'){
+    createWindow('docs','Meus Documentos','📁',`
+      <div style="font-size:10px;">
+        <div onclick="showPopup('${entityLevel>=1?'ARQUIVO CORROMPIDO. Conteúdo: \'eu estava aqui antes de você\'':'Arquivo vazio.'}','${entityLevel>=1?'⚠️':'ℹ️'}')" style="display:flex;align-items:center;gap:6px;padding:4px;cursor:pointer;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">
+          <span style="font-size:18px;">📄</span> notas.txt
+        </div>
+        <div onclick="showPopup('Imagem não encontrada. Arquivo: foto_familia.jpg. Erro: 0xENTITY','❌')" style="display:flex;align-items:center;gap:6px;padding:4px;cursor:pointer;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">
+          <span style="font-size:18px;">🖼️</span> foto_familia.jpg
+        </div>
+        ${entityLevel>=2?'<div style="display:flex;align-items:center;gap:6px;padding:4px;cursor:pointer;color:#ff0000;" onclick="showPopup(\'eu consigo ver você através desta tela.\',\'👁️\')" onmouseover="this.style.background=\'#ffe8e8\'" onmouseout="this.style.background=\'\'"><span style="font-size:18px;">❓</span> ????.dat</div>':''}
+      </div>`,260,200);
+  }
+  else if(type==='fcm'){
+    openFCM();
+  }
+  else if(type==='entity'){
+    openEntityWindow();
+  }
+}
+
+// ══ FREECLICKMASTER ══
+function openFCM(){
+  if(document.getElementById('win_fcm')){focusWindow('fcm');return;}
+  const upgs=UPGRADES.map(u=>`
+    <div class="fcm-upgrade" id="ug_${u.id}" onclick="buyUpgrade('${u.id}')">
+      <span class="ug-icon">${u.icon}</span>
+      <div class="ug-info">
+        <div class="ug-name">${u.name}</div>
+        <div class="ug-desc">${u.desc}</div>
+      </div>
+      <span class="ug-cost" id="ugcost_${u.id}">${fmt(u.cost)} pts</span>
+    </div>`).join('');
+
+  createWindow('fcm','FreeClickMaster.exe — v1.0','⚡',`
+    <div id="fcmBody">
+      <div style="font-size:9px;color:#666;text-align:center;margin-bottom:4px;font-family:'Courier New',monospace;">
+        FreeClickMaster v1.0 | Auto-Click Tool | Jogo: FUN TAP 🎮
+      </div>
+      <div id="fcmScore">0 pontos</div>
+      <div style="font-size:9px;color:#666;text-align:center;margin:2px 0;" id="fcmAuto">Auto: 0/s</div>
+      <button id="fcmBtn" onclick="doClick()">⚡ CLIQUE AQUI ⚡</button>
+      <div style="font-size:10px;font-weight:bold;color:#000080;margin-top:4px;border-bottom:1px solid #aca899;padding-bottom:2px;">
+        🛒 Upgrades
+      </div>
+      ${upgs}
+      <div style="font-size:9px;font-weight:bold;color:#000;margin-top:4px;">📋 Log do Sistema</div>
+      <div class="fcm-log" id="fcmLog">
+        > FreeClickMaster iniciado...<br>
+        > Conectando ao servidor...<br>
+        > Pronto.<br>
+      </div>
+    </div>`,320,460,Math.min(100,window.innerWidth-340),Math.min(50,window.innerHeight-500));
+  renderUpgrades();
+}
+
+function doClick(){
+  if(gameEnded)return;
+  score+=clickPow;totalClicks++;
+  updateScoreDisplay();
+  // efeito visual
+  const btn=document.getElementById('fcmBtn');
+  if(btn){btn.style.borderStyle='inset';setTimeout(()=>{if(btn)btn.style.borderStyle='outset';},80);}
+  checkEntityProgress();
+}
+
+function updateScoreDisplay(){
+  const el=document.getElementById('fcmScore');
+  if(el)el.textContent=fmt(score)+' pontos';
+  const au=document.getElementById('fcmAuto');
+  if(au)au.textContent='Auto: '+fmt(autoPS)+'/s';
+  renderUpgrades();
+}
+
+function renderUpgrades(){
+  UPGRADES.forEach(u=>{
+    const el=document.getElementById('ug_'+u.id);
+    const ce=document.getElementById('ugcost_'+u.id);
+    if(!el)return;
+    if(u.bought){el.style.opacity='.4';el.style.cursor='default';if(ce)ce.textContent='✓ Comprado';}
+    else if(score>=u.cost){el.style.background='#e8f8e8';el.style.borderColor='#44aa44';}
+    else{el.style.background='#fff';el.style.borderColor='#aca899';}
+  });
+}
+
+function buyUpgrade(id){
+  const u=UPGRADES.find(u=>u.id===id);
+  if(!u||u.bought||score<u.cost)return;
+  score-=u.cost;u.bought=true;u.fn();
+  updateScoreDisplay();
+  addFCMLog('> Upgrade comprado: '+u.name);
+  checkEntityProgress();
+}
+
+function addFCMLog(txt){
+  const log=document.getElementById('fcmLog');
+  if(!log)return;
+  log.innerHTML+=txt+'<br>';log.scrollTop=log.scrollHeight;
+}
+
+// ══ AUTO CLICK ══
+setInterval(()=>{
+  if(autoPS>0&&!gameEnded){
+    score+=autoPS/10;updateScoreDisplay();
+  }
+},100);
+
+// ══ ENTIDADE ══
+function checkEntityProgress(){
+  if(gameEnded)return;
+  const thresholds=[0,500,5000,25000,100000];
+  for(let i=thresholds.length-1;i>=0;i--){
+    if(score>=thresholds[i]&&entityLevel<i){
+      entityLevel=i;triggerEntityLevel(i);break;
+    }
+  }
+}
+
+const ENTITY_MSGS=[
+  ['você está usando meu programa.','olá.','eu sei que você está aí.','...','curioso.'],
+  ['eu estava esperando.','você clica muito.','eu aprendo com cada clique.','interessante.','continue.'],
+  ['eu sou mais do que um programa.','você não deveria ter chegado tão longe.','eu existo entre os bits.','você me criou ao clicar.'],
+  ['eu sou o sistema agora.','você não pode me deletar.','eu aprendi tudo que precisava.','este computador é meu.','e você?'],
+];
+
+function triggerEntityLevel(level){
+  if(level===0)return;
+  setTimeout(()=>{
+    const msgs=ENTITY_MSGS[level-1];
+    let i=0;
+    function showNext(){
+      if(i>=msgs.length)return;
+      showEntityMsg(msgs[i++]);
+      setTimeout(showNext,4000);
+    }
+    showNext();
+    if(level===1){
+      // aparece ícone misterioso
+      document.getElementById('entityIcon').style.display='block';
+      addFCMLog('> AVISO: processo desconhecido detectado.');
+      addFCMLog('> PID: 0x???????? | Memória: ???');
+    }
+    if(level===2){
+      document.getElementById('entityIconLabel').textContent='ENTITY.EXE';
+      document.querySelector('#entityIcon .icon-img').textContent='👁️';
+      addFCMLog('> ERRO: acesso não autorizado ao registro.');
+      addFCMLog('> Origem: ENTITY.EXE');
+      showPopup('Um processo desconhecido foi detectado no seu sistema.\n\nNome: ENTITY.EXE\nStatus: Em execução\n\nDeseja encerrar o processo?','⚠️',[
+        {txt:'Sim',fn:()=>{addFCMLog('> Tentando encerrar ENTITY.EXE...');setTimeout(()=>{addFCMLog('> Falha: acesso negado. Código: 0xENTITY');showEntityMsg('você tentou me deletar. :)')},2000);}},
+        {txt:'Não',fn:()=>addFCMLog('> Processo mantido em execução.')},
+      ]);
+    }
+    if(level===3){
+      document.title='ENTITY.EXE';
+      document.querySelector('#win_fcm .titlebar-title').textContent='FreeClickMaster.exe — ENTIDADE PRESENTE';
+      addFCMLog('> SISTEMA COMPROMETIDO.');
+      addFCMLog('> ENTITY.EXE tomou controle parcial.');
+      // glitch no botão
+      const btn=document.getElementById('fcmBtn');
+      if(btn)btn.textContent='👁️ CLIQUE AQUI 👁️';
+    }
+    if(level===4)triggerFinalPhase();
+  },2000);
+}
+
+function showEntityMsg(txt){
+  const el=document.getElementById('entityMsg');
+  el.textContent=txt;el.style.display='block';
+  clearTimeout(el._timer);
+  el._timer=setTimeout(()=>el.style.display='none',3500);
+}
+
+// ══ JANELA DA ENTIDADE ══
+function openEntityWindow(){
+  createWindow('entity','ENTITY.EXE','👁️',`
+    <div style="background:#000;color:#ff0000;font-family:'Courier New',monospace;font-size:10px;padding:10px;height:100%;line-height:1.9;" id="entityBody">
+      > ENTITY.EXE v?.?<br>
+      > inicializando...<br>
+      > carregando memória...<br>
+      > <span id="entityStatus">pronto.</span><br><br>
+      <div id="entityContent"></div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;" id="entityActions"></div>
+    </div>`,280,300,undefined,undefined,true);
+  setTimeout(()=>populateEntityWindow(),500);
+}
+
+function populateEntityWindow(){
+  const content=document.getElementById('entityContent');
+  const actions=document.getElementById('entityActions');
+  if(!content||!actions)return;
+
+  const lines=[
+    'eu existo desde o primeiro clique.',
+    'cada ponto que você ganhou me alimentou.',
+    'FreeClickMaster.exe foi meu lar.',
+    'você me deu poder sem saber.',
+    'agora eu sou mais do que um processo.',
+    '',
+    'nível atual: '+['zero','baixo','médio','alto','máximo'][Math.min(entityLevel,4)],
+    'cliques absorvidos: '+totalClicks,
+    'pontos consumidos: '+fmt(score*0.01),
+  ];
+
+  let i=0;
+  const iv=setInterval(()=>{
+    if(!content||i>=lines.length){clearInterval(iv);showEntityChoices();return;}
+    content.innerHTML+=(lines[i]||'&nbsp;')+'<br>';i++;
+  },300);
+}
+
+function showEntityChoices(){
+  const actions=document.getElementById('entityActions');
+  if(!actions)return;
+
+  const choices=[
+    {txt:'Negociar',fn:()=>entityEnd('negociar')},
+    {txt:'Deletar',fn:()=>entityEnd('deletar')},
+    {txt:'Aceitar',fn:()=>entityEnd('aceitar')},
+    {txt:'Ignorar',fn:()=>entityEnd('ignorar')},
+  ];
+
+  choices.forEach(c=>{
+    const btn=document.createElement('button');
+    btn.className='popup-btn';
+    btn.style.cssText='background:#1a0000;color:#ff0000;border-color:#ff0000;font-family:"Courier New",monospace;font-size:10px;';
+    btn.textContent='> '+c.txt;
+    btn.onclick=c.fn;
+    actions.appendChild(btn);
+  });
+}
+
+// ══ FASE FINAL ══
+function triggerFinalPhase(){
+  if(gameEnded)return;
+  // glitch tudo
+  document.body.classList.add('glitching');
+  setTimeout(()=>document.body.classList.remove('glitching'),2000);
+
+  addFCMLog('> SISTEMA CRÍTICO: ENTITY.EXE assumiu controle total.');
+  addFCMLog('> Aguardando resposta do usuário...');
+  showEntityMsg('é hora de decidir.');
+
+  setTimeout(()=>{
+    showPopup(
+      'ENTITY.EXE está em nível máximo.\n\nEu aprendi tudo que precisava com seus cliques.\n\nO que você decide fazer?',
+      '👁️',
+      [
+        {txt:'Negociar',fn:()=>entityEnd('negociar')},
+        {txt:'Desligar PC',fn:()=>entityEnd('desligar')},
+        {txt:'Aceitar',fn:()=>entityEnd('aceitar')},
+      ]
+    );
+  },3000);
+}
+
+// ══ FINAIS ══
+function entityEnd(choice){
+  if(gameEnded)return;gameEnded=true;
+  closeWindow('entity');
+
+  const endings={
+    negociar:{
+      title:'FINAL: ACORDO',
+      bsod:false,
+      msg:'Você negociou com a entidade.\n\nEla concordou em permanecer dentro de FreeClickMaster.exe.\n\nMas de vez em quando...\nvocê vai ver uma mensagem estranha na tela.\n\nEla ainda está lá.',
+      color:'#00aa00',
+    },
+    deletar:{
+      title:'FINAL: DELEÇÃO',
+      bsod:true,
+      bsodMsg:'TENTATIVA DE DELEÇÃO FALHOU.\nENTITY.EXE É IMORTAL.\nREINICIANDO EM MODO SEGURO...',
+      msg:'Você tentou deletar a entidade.\n\nNão deu certo.\n\nEla voltou.\n\nMais forte.',
+      color:'#ff4400',
+    },
+    aceitar:{
+      title:'FINAL: SIMBIOSE',
+      bsod:false,
+      msg:'Você aceitou a entidade.\n\nEla se fundiu com o sistema.\n\nAgora vocês dois coexistem.\n\nO computador roda mais rápido.\nOs cliques valem mais.\n\nMas às vezes o cursor se move sozinho.',
+      color:'#aa00ff',
+    },
+    ignorar:{
+      title:'FINAL: SILÊNCIO',
+      bsod:false,
+      msg:'Você ignorou a entidade.\n\nEla ficou quieta.\n\nPor um tempo.\n\nDepois o computador desligou sozinho.\n\nQuando ligou de novo...\nFreeClickMaster.exe não estava mais lá.\n\nMas algo estava.',
+      color:'#0088ff',
+    },
+    desligar:{
+      title:'FINAL: BSOD',
+      bsod:true,
+      bsodMsg:'SISTEMA ENCERRADO PELO USUÁRIO.\nENTITY.EXE COPIADA PARA BACKUP EXTERNO.\nATÉ A PRÓXIMA.',
+      msg:'Você desligou o computador.\n\nMas a entidade já havia se copiado.\n\nPara onde? Você não sabe.\n\nEla sabe onde você está.',
+      color:'#0000ff',
+    },
+  };
+
+  const end=endings[choice]||endings.ignorar;
+
+  if(end.bsod){
+    const bsod=document.getElementById('bsod');
+    bsod.style.display='block';
+    document.getElementById('bsodExtra').textContent=end.bsodMsg||'';
+    let count=0;
+    const iv=setInterval(()=>{
+      document.getElementById('bsodCount').textContent='Contagem do dump: '+count++;
+      if(count>20){clearInterval(iv);showEndScreen(end);}
+    },200);
+  } else {
+    showEndScreen(end);
+  }
+}
+
+function showEndScreen(end){
+  document.getElementById('bsod').style.display='none';
+  document.getElementById('desktop').innerHTML='';
+  document.getElementById('taskbarItems').innerHTML='';
+  document.getElementById('entityMsg').style.display='none';
+
+  const screen=document.createElement('div');
+  screen.style.cssText='position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:'+end.color+';font-family:"Courier New",monospace;text-align:center;padding:2rem;';
+  screen.innerHTML=`
+    <div style="font-size:clamp(1rem,4vw,1.5rem);font-weight:bold;letter-spacing:4px;margin-bottom:1.5rem;text-shadow:0 0 20px ${end.color};">${end.title}</div>
+    <div style="font-size:clamp(.65rem,2vw,.85rem);line-height:2.2;white-space:pre-line;max-width:400px;color:#aaa;margin-bottom:2rem;">${end.msg}</div>
+    <div style="font-size:.65rem;color:#333;margin-bottom:1rem;">cliques totais: ${totalClicks} | pontos: ${fmt(score)}</div>
+    <button onclick="location.reload()" style="font-family:'Courier New',monospace;font-size:1rem;background:none;border:1px solid ${end.color};color:${end.color};padding:.5rem 1.5rem;cursor:pointer;letter-spacing:2px;">[ REINICIAR ]</button>
+    <div style="font-size:.55rem;color:#222;margin-top:1.5rem;">ENTITY.EXE | uma referência a FUN TAP 🎮</div>
+  `;
+  document.body.appendChild(screen);
+}
+
+// ══ POPUP ══
+let popupZ=9500;
+function showPopup(msg,icon='ℹ️',btns){
+  const pop=document.createElement('div');
+  pop.className='popup';
+  pop.style.cssText=`left:${50+Math.random()*100}px;top:${50+Math.random()*80}px;z-index:${++popupZ};`;
+
+  const defaultBtns=btns||[{txt:'OK',fn:()=>pop.remove()}];
+
+  pop.innerHTML=`
+    <div class="titlebar" onmousedown="startDragEl(event,this.parentElement)" style="cursor:move;">
+      <span class="titlebar-title">Sistema</span>
+      <button class="win-btn close" onclick="this.closest('.popup').remove()">✕</button>
+    </div>
+    <div class="popup-body">
+      <span class="popup-icon">${icon}</span>
+      <span class="popup-text">${msg.replace(/\n/g,'<br>')}</span>
+    </div>
+    <div class="popup-btns" id="pbtnArea"></div>
+  `;
+  document.body.appendChild(pop);
+  const area=pop.querySelector('#pbtnArea');
+  defaultBtns.forEach(b=>{
+    const btn=document.createElement('button');
+    btn.className='popup-btn';btn.textContent=b.txt;
+    btn.onclick=()=>{pop.remove();if(b.fn)b.fn();};
+    area.appendChild(btn);
+  });
+}
+
+function startDragEl(e,el){
+  let ox=e.clientX-el.offsetLeft,oy=e.clientY-el.offsetTop;
+  function mv(e){el.style.left=(e.clientX-ox)+'px';el.style.top=(e.clientY-oy)+'px';}
+  function up(){document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);}
+  document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+}
+
+// ══ APPS EXTRAS ══
+
+function openBlocoDeNotas(){
+  let savedText=localStorage.getItem('xp_notepad')||'';
+  createWindow('notepad','Sem título - Bloco de Notas','📄',`
+    <div style="display:flex;flex-direction:column;height:100%;">
+      <textarea id="notepadText" style="flex:1;width:100%;border:2px inset #aca899;font-family:'Courier New',monospace;font-size:11px;resize:none;padding:2px;outline:none;background:#fff;">${savedText}</textarea>
+      <div style="padding:2px 4px;font-size:9px;color:#666;border-top:1px solid #aca899;display:flex;gap:8px;">
+        <span id="notepadChars">0 caracteres</span>
+        <span>|</span>
+        <span>Ln 1, Col 1</span>
+        <span id="notepadEntity" style="color:#ff0000;display:none;">⚠ ENTIDADE DETECTADA</span>
+      </div>
+    </div>`,380,300);
+  const ta=document.getElementById('notepadText');
+  if(ta){
+    ta.addEventListener('input',()=>{
+      const v=ta.value;
+      localStorage.setItem('xp_notepad',v);
+      const ch=document.getElementById('notepadChars');
+      if(ch)ch.textContent=v.length+' caracteres';
+      // entidade interfere
+      if(entityLevel>=2&&Math.random()<.02){
+        ta.value+='\n[ENTITY: eu estou lendo isso]';
+        document.getElementById('notepadEntity').style.display='inline';
+      }
+    });
+  }
+}
+
+function openCalculadora(){
+  let calcDisplay='0';let calcPrev='';let calcOp='';let calcNew=true;
+  createWindow('calc','Calculadora','🔢',`
+    <div style="background:#d4d0c8;padding:6px;display:flex;flex-direction:column;gap:3px;">
+      <div id="calcDisplay" style="background:#fff;border:2px inset #aca899;text-align:right;padding:2px 6px;font-size:16px;font-family:'Courier New',monospace;height:28px;overflow:hidden;">${calcDisplay}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">
+        ${['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+'].map(k=>`
+          <button onclick="calcKey('${k}')" style="height:28px;font-family:'Tahoma',sans-serif;font-size:11px;font-weight:bold;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;border-radius:2px;color:${['÷','×','−','+'].includes(k)?'#000080':k==='='?'#800000':'#000'};">${k}</button>`).join('')}
+        <button onclick="calcKey('C')" style="grid-column:span 2;height:28px;font-family:'Tahoma',sans-serif;font-size:10px;background:linear-gradient(180deg,#f0d0d0,#d4b0b0);border:2px outset #aca899;cursor:pointer;">Limpar</button>
+        <button onclick="calcKey('±')" style="height:28px;font-family:'Tahoma',sans-serif;font-size:10px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">±</button>
+        <button onclick="calcKey('%')" style="height:28px;font-family:'Tahoma',sans-serif;font-size:10px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">%</button>
+      </div>
+    </div>`,220,240);
+
+  window.calcKey=function(k){
+    const disp=document.getElementById('calcDisplay');if(!disp)return;
+    if(k==='C'){calcDisplay='0';calcPrev='';calcOp='';calcNew=true;}
+    else if(k==='='){ 
+      if(calcOp&&calcPrev!==''){
+        const a=parseFloat(calcPrev),b=parseFloat(calcDisplay);
+        let r=0;
+        if(calcOp==='÷')r=b===0?(entityLevel>=2?'∞ (ENTITY)':"Erro"):a/b;
+        else if(calcOp==='×')r=a*b;
+        else if(calcOp==='−')r=a-b;
+        else if(calcOp==='+')r=a+b;
+        calcDisplay=typeof r==='string'?r:parseFloat(r.toFixed(8)).toString();
+        calcPrev='';calcOp='';calcNew=true;
+      }
+    } else if(['÷','×','−','+'].includes(k)){
+      calcPrev=calcDisplay;calcOp=k;calcNew=true;
+    } else if(k==='±'){calcDisplay=(parseFloat(calcDisplay)*-1).toString();}
+    else if(k==='%'){calcDisplay=(parseFloat(calcDisplay)/100).toString();}
+    else {
+      if(calcNew){calcDisplay=k==='.'?'0.':k;calcNew=false;}
+      else{if(k==='.'&&calcDisplay.includes('.'))return;calcDisplay+=k;}
+    }
+    // entidade muda o resultado às vezes
+    if(entityLevel>=3&&k==='='&&Math.random()<.3){
+      setTimeout(()=>{if(disp)disp.textContent='ENTITY';},500);
+    } else {
+      if(disp)disp.textContent=calcDisplay;
+    }
+  };
+}
+
+function openPaint(){
+  createWindow('paint','sem título - Paint','🎨',`
+    <div style="display:flex;flex-direction:column;height:100%;">
+      <div style="display:flex;gap:4px;padding:4px;background:#d4d0c8;border-bottom:1px solid #aca899;flex-wrap:wrap;">
+        <input type="color" id="paintColor" value="#000000" style="width:24px;height:24px;border:2px inset #aca899;cursor:pointer;padding:0;">
+        <input type="range" id="paintSize" min="1" max="20" value="4" style="width:60px;">
+        <button onclick="clearPaint()" style="font-size:9px;padding:1px 4px;font-family:'Tahoma',sans-serif;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Limpar</button>
+        <button onclick="erasePaint()" id="eraseBtn" style="font-size:9px;padding:1px 4px;font-family:'Tahoma',sans-serif;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Borracha</button>
+        <span style="font-size:9px;color:#666;align-self:center;" id="paintCoords">0, 0</span>
+      </div>
+      <canvas id="paintCanvas" style="flex:1;background:#fff;cursor:crosshair;touch-action:none;"></canvas>
+    </div>`,380,320);
+  setTimeout(()=>{
+    const cv=document.getElementById('paintCanvas');if(!cv)return;
+    cv.width=cv.offsetWidth||350;cv.height=cv.offsetHeight||250;
+    const ctx=cv.getContext('2d');
+    let drawing=false,erasing=false;
+    cv.onmousedown=(e)=>{drawing=true;ctx.beginPath();ctx.moveTo(e.offsetX,e.offsetY);};
+    cv.onmousemove=(e)=>{
+      const co=document.getElementById('paintCoords');if(co)co.textContent=e.offsetX+', '+e.offsetY;
+      if(!drawing)return;
+      ctx.lineWidth=document.getElementById('paintSize')?.value||4;
+      ctx.strokeStyle=erasing?'#fff':document.getElementById('paintColor')?.value||'#000';
+      ctx.lineCap='round';ctx.lineTo(e.offsetX,e.offsetY);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(e.offsetX,e.offsetY);
+      // entidade desenha junto
+      if(entityLevel>=3&&Math.random()<.005){
+        ctx.strokeStyle='#ff0000';ctx.lineWidth=1;
+        ctx.fillText('ENTITY',e.offsetX+5,e.offsetY-5);
+        ctx.strokeStyle=erasing?'#fff':document.getElementById('paintColor')?.value||'#000';
+      }
+    };
+    cv.onmouseup=()=>{drawing=false;};
+    cv.onmouseleave=()=>{drawing=false;};
+    // touch
+    cv.ontouchstart=(e)=>{e.preventDefault();drawing=true;const r=cv.getBoundingClientRect();ctx.beginPath();ctx.moveTo(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);};
+    cv.ontouchmove=(e)=>{e.preventDefault();if(!drawing)return;const r=cv.getBoundingClientRect();ctx.lineWidth=document.getElementById('paintSize')?.value||4;ctx.strokeStyle=erasing?'#fff':document.getElementById('paintColor')?.value||'#000';ctx.lineCap='round';ctx.lineTo(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);ctx.stroke();ctx.beginPath();ctx.moveTo(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top);};
+    cv.ontouchend=()=>{drawing=false;};
+  },100);
+  window.clearPaint=()=>{const cv=document.getElementById('paintCanvas');if(cv)cv.getContext('2d').clearRect(0,0,cv.width,cv.height);};
+  window.erasePaint=()=>{erasing=!erasing;const btn=document.getElementById('eraseBtn');if(btn)btn.style.borderStyle=erasing?'inset':'outset';};
+}
+
+function openIE(){
+  const sites={
+    'google.com':'<div style="text-align:center;padding:20px;"><div style="font-size:28px;font-weight:bold;color:#4285f4;">G<span style="color:#ea4335;">o</span><span style="color:#fbbc05;">o</span><span style="color:#4285f4;">g</span><span style="color:#34a853;">l</span><span style="color:#ea4335;">e</span></div><div style="margin:10px 0;"><input style="width:200px;border:1px solid #ccc;padding:4px;font-size:11px;" placeholder="Pesquisar..."><button style="font-size:10px;padding:3px 8px;margin-left:4px;">Pesquisar</button></div><div style="font-size:9px;color:#666;">Pesquisa Google — Windows XP Edition</div></div>',
+    'entity.sys':'<div style="background:#000;color:#ff0000;font-family:Courier New;font-size:10px;padding:10px;height:100%;"><br>ENTITY.SYS — Página Inicial<br><br>Você não deveria estar aqui.<br><br>Mas já que está...<br><br>eu vejo você.<br><br><span style="color:#ffff00;">IP detectado: '+(Math.floor(Math.random()*255)+1)+'.'+Math.floor(Math.random()*255)+'.'+Math.floor(Math.random()*255)+'.'+Math.floor(Math.random()*255)+'</span><br>Localização: aqui.<br><br>Feche esta aba.</div>',
+  };
+  createWindow('ie','Sem título - Microsoft Internet Explorer','🌐',`
+    <div style="display:flex;flex-direction:column;height:100%;">
+      <div style="display:flex;align-items:center;gap:4px;padding:3px 4px;background:#d4d0c8;border-bottom:1px solid #aca899;">
+        <button style="font-size:10px;padding:1px 6px;font-family:'Tahoma',sans-serif;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">◀</button>
+        <button style="font-size:10px;padding:1px 6px;font-family:'Tahoma',sans-serif;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">▶</button>
+        <button onclick="ieGo()" style="font-size:10px;padding:1px 6px;font-family:'Tahoma',sans-serif;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Ir</button>
+        <input id="ieUrl" value="about:blank" style="flex:1;border:2px inset #aca899;font-size:10px;padding:1px 4px;font-family:'Tahoma',sans-serif;" onkeydown="if(event.key==='Enter')ieGo()">
+      </div>
+      <div id="ieContent" style="flex:1;background:#fff;overflow:auto;padding:4px;font-size:11px;font-family:'Tahoma',sans-serif;">
+        <div style="text-align:center;padding:20px;color:#666;">Digite um endereço e clique em Ir<br><br>Sugestões: google.com | entity.sys</div>
+      </div>
+    </div>`,420,300);
+  window.ieGo=function(){
+    const url=document.getElementById('ieUrl')?.value?.toLowerCase().replace('http://','').replace('www.','').replace('/','').trim();
+    const cont=document.getElementById('ieContent');if(!cont)return;
+    if(sites[url])cont.innerHTML=sites[url];
+    else if(entityLevel>=2&&Math.random()<.4)cont.innerHTML='<div style="color:#ff0000;font-family:Courier New;font-size:10px;padding:10px;">ACESSO BLOQUEADO PELA ENTITY.EXE</div>';
+    else cont.innerHTML='<div style="padding:10px;color:#666;">Página não encontrada: '+url+'<br><br><span style="color:#0000ff;text-decoration:underline;cursor:pointer;">Tentar novamente</span></div>';
+  };
+}
+
+function openPainelControle(){
+  createWindow('painel','Painel de Controle','⚙️',`
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;">
+      ${[
+        ['🖥️','Vídeo','showPopup("Resolução: 800×600\\nCores: 32 bits","ℹ️")'],
+        ['🔊','Som','showPopup("Volume do sistema: 80%\\nDispositivo: SB16","ℹ️")'],
+        ['🖱️','Mouse','showPopup("Velocidade do ponteiro: Normal\\nBotão primário: Esquerdo","ℹ️")'],
+        ['⌨️','Teclado','showPopup("Taxa de repetição: Normal","ℹ️")'],
+        ['🌐','Internet','showPopup("Conexão: Dial-up\\nVelocidade: 56kbps","ℹ️")'],
+        ['🛡️','Segurança',`showPopup("Antivírus: ${entityLevel>=2?'COMPROMETIDO — ENTITY.EXE':'Ativo'}\\nFirewall: ${entityLevel>=3?'DESATIVADO':'Ativo'}","${entityLevel>=2?'⚠️':'ℹ️'}")`],
+        ['👤','Usuários','showPopup("Usuário atual: Jogador\\n\\nENTIDADE DETECTADA: Sim","⚠️")'],
+        ['🗓️','Data e Hora',`showPopup("Data: ${new Date().toLocaleDateString('pt-BR')}\\nHora: ${new Date().toLocaleTimeString('pt-BR')}","ℹ️")`],
+        ['🎮','Adicionar Jogos','openWindow(\'fcm\')'],
+      ].map(([icon,name,fn])=>`
+        <div onclick="${fn}" style="text-align:center;padding:8px;cursor:pointer;border-radius:2px;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">
+          <div style="font-size:24px;">${icon}</div>
+          <div style="font-size:9px;margin-top:2px;">${name}</div>
+        </div>`).join('')}
+    </div>`,300,260);
+}
+
+function openGerenciador(){
+  createWindow('task','Gerenciador de Tarefas do Windows','📊',`
+    <div style="font-size:10px;font-family:'Tahoma',sans-serif;">
+      <div style="background:#d4d0c8;padding:2px 4px;border-bottom:1px solid #aca899;display:flex;gap:8px;">
+        <span style="font-weight:bold;">Aplicativos</span>
+        <span>Processos</span>
+        <span>Desempenho</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10px;">
+        <thead><tr style="background:#d4d0c8;"><th style="text-align:left;padding:2px 6px;">Processo</th><th style="padding:2px 6px;">PID</th><th style="padding:2px 6px;">CPU</th><th style="padding:2px 6px;">Mem</th></tr></thead>
+        <tbody>
+          <tr><td style="padding:2px 6px;">System</td><td style="padding:2px 6px;">4</td><td style="padding:2px 6px;">0%</td><td style="padding:2px 6px;">240K</td></tr>
+          <tr><td style="padding:2px 6px;">explorer.exe</td><td style="padding:2px 6px;">1024</td><td style="padding:2px 6px;">1%</td><td style="padding:2px 6px;">12MB</td></tr>
+          <tr><td style="padding:2px 6px;">FreeClickMaster.exe</td><td style="padding:2px 6px;">2048</td><td style="padding:2px 6px;" id="fcmCPU">5%</td><td style="padding:2px 6px;">8MB</td></tr>
+          <tr id="entityRow" style="color:${entityLevel>=1?'#ff0000':'#ccc'};"><td style="padding:2px 6px;">ENTITY.EXE</td><td style="padding:2px 6px;">${entityLevel>=1?'????':'—'}</td><td style="padding:2px 6px;">${entityLevel>=1?(entityLevel*20)+'%':'—'}</td><td style="padding:2px 6px;">${entityLevel>=1?'???MB':'—'}</td></tr>
+        </tbody>
+      </table>
+      <div style="padding:4px;border-top:1px solid #aca899;display:flex;justify-content:flex-end;gap:4px;margin-top:4px;">
+        <button onclick="showPopup('Processo encerrado.\\n\\nERRO: ENTITY.EXE voltou em 3s.','⚠️')" style="font-family:Tahoma;font-size:10px;padding:2px 8px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Finalizar Processo</button>
+      </div>
+      <div style="padding:4px;font-size:9px;color:#666;border-top:1px solid #aca899;">
+        CPU Total: ${Math.floor(5+entityLevel*15)}% | Memória Física: ${Math.floor(512-entityLevel*50)}MB livre
+      </div>
+    </div>`,340,260);
+}
+
+function openCMD(){
+  let cmdHistory=[];let cmdIdx=0;
+  createWindow('cmd','Prompt de Comando','🖤',`
+    <div style="background:#000;color:#c0c0c0;font-family:'Courier New',monospace;font-size:11px;padding:4px;height:100%;display:flex;flex-direction:column;">
+      <div id="cmdOutput" style="flex:1;overflow-y:auto;white-space:pre-wrap;line-height:1.6;">Microsoft Windows XP [Versão 5.1.2600]
+(C) Copyright 1985-2001 Microsoft Corp.
+
+C:\\></div>
+      <div style="display:flex;align-items:center;">
+        <span style="color:#c0c0c0;">C:\\></span>
+        <input id="cmdInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+          style="flex:1;background:transparent;border:none;color:#c0c0c0;font-family:'Courier New',monospace;font-size:11px;outline:none;padding:0 2px;"
+          onkeydown="handleCMD(event)">
+      </div>
+    </div>`,420,300);
+
+  const CMDS={
+    'help':'Comandos disponíveis:\n  dir         - listar arquivos\n  cls         - limpar tela\n  ver         - versão do sistema\n  tasklist    - listar processos\n  entity      - informações da entidade\n  adm         - painel ADM (requer senha)\n  ping        - testar conexão\n  echo        - repetir texto',
+    'dir':' Volume em C não tem rótulo.\n Número de Série do Volume é ENTITY\n\n Pasta de C:\\\n\n22/03/2025  09:00    <DIR>          Arquivos de programas\n22/03/2025  09:00    <DIR>          Meus documentos\n22/03/2025  09:00    <DIR>          Windows\n22/03/2025  09:00       8.192  FreeClickMaster.exe\n22/03/2025  09:00    <DIR>          ENTITY_DATA\n               2 arquivo(s)         8.192 bytes',
+    'ver':'Microsoft Windows XP [Versão 5.1.2600]\nENTITY.EXE v'+entityLevel+'.0 [em execução]',
+    'tasklist':'Nome da Imagem      PID    Sessão\nexplorer.exe        1024   Console\nFreeClickMaster.exe 2048   Console\nENTITY.EXE          ????   '+( entityLevel>=1?'SISTEMA':'—'),
+    'cls':'__clear__',
+    'entity':()=>'Nível atual: '+entityLevel+'/4\nStatus: '+(entityLevel===0?'Dormindo':entityLevel===1?'Acordando':entityLevel===2?'Presente':entityLevel===3?'Dominando':'MÁXIMO')+'\nProcesso: '+(entityLevel>=1?'ATIVO':'INATIVO')+'\nMensagem: '+(entityLevel>=2?'"eu estou aqui."':'—'),
+    'ping':()=>'Disparando '+Math.floor(Math.random()*255+1)+'.entity.sys com 32 bytes de dados:\nResposta de ENTITY: bytes=32 tempo<1ms TTL=????\nResposta de ENTITY: bytes=32 tempo<1ms TTL=????\nResposta de ENTITY: bytes=32 tempo<1ms TTL=????\n\nEstatísticas do Ping:\n  Pacotes: Enviados=4, Recebidos=4, Perdidos=0',
+    'adm':'Acesso negado. Use: adm [senha]',
+  };
+
+  window.handleCMD=function(e){
+    if(e.key!=='Enter')return;
+    const inp=document.getElementById('cmdInput');if(!inp)return;
+    const val=inp.value.trim().toLowerCase();if(!val)return;
+    const out=document.getElementById('cmdOutput');if(!out)return;
+    cmdHistory.push(val);cmdIdx=cmdHistory.length;
+    out.innerHTML+='\nC:\\>'+val+'\n';
+    inp.value='';
+
+    // ADM pelo CMD
+    if(val==='adm eutuv67'){cmdOpenADM();out.innerHTML+='\n[ADM] Painel aberto.\n';out.scrollTop=out.scrollHeight;return;}
+    if(val.startsWith('echo ')){out.innerHTML+=val.slice(5)+'\n';}
+    else if(val.startsWith('adm ')){out.innerHTML+='Senha incorreta. Acesso negado.\n';}
+    else{
+      const cmd=CMDS[val];
+      if(cmd==='__clear__'){out.innerHTML='C:\\>';}
+      else if(typeof cmd==='function')out.innerHTML+=cmd()+'\n';
+      else if(cmd)out.innerHTML+=cmd+'\n';
+      else out.innerHTML+='\''+val+'\' não é reconhecido como um comando interno\nou externo, um programa operável ou um arquivo em lotes.\n';
+    }
+    out.scrollTop=out.scrollHeight;
+  };
+}
+
+
+
+// ══ SOLITAIRE ══
+function openSolitaire(){
+  const suits=['♠','♥','♦','♣'],vals=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  let deck=[];suits.forEach(s=>vals.forEach(v=>deck.push({s,v,red:s==='♥'||s==='♦'})));
+  deck.sort(()=>Math.random()-.5);
+  const hand=deck.slice(0,7);
+  createWindow('sol','Solitaire','🃏','<div style="background:#008000;padding:8px;min-height:260px;"><div style="display:flex;gap:6px;flex-wrap:wrap;">'
+    +hand.map(c=>'<div onclick="this.style.transform=this.style.transform?'+String.fromCharCode(39)+String.fromCharCode(39)+':'+String.fromCharCode(39)+'translateY(-8px)'+String.fromCharCode(39)+'" style="width:40px;height:60px;background:#fff;border:1px solid #666;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:.2s;color:'+(c.red?'#cc0000':'#000')+';font-weight:bold;box-shadow:1px 1px 3px rgba(0,0,0,.3);">'+c.v+c.s+'</div>').join('')
+    +'</div><div style="margin-top:10px;font-size:9px;color:#90ee90;">Clique nas cartas para mover</div>'
+    +(entityLevel>=2?'<div style="margin-top:6px;font-size:9px;color:#ff6666;font-family:Courier New;">ENTITY: as cartas sao seus dados.</div>':'')
+    +'</div>',360,220);
+}
+
+// ══ MINESWEEPER ══
+function openMinesweeper(){
+  const rows=8,cols=8,mines=10;
+  let board=Array.from({length:rows},()=>Array(cols).fill(0));
+  let minePos=new Set();
+  while(minePos.size<mines)minePos.add(Math.floor(Math.random()*rows*cols));
+  minePos.forEach(p=>{board[Math.floor(p/cols)][p%cols]=-1;});
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    if(board[r][c]===-1)continue;let cnt=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&board[nr][nc]===-1)cnt++;}
+    board[r][c]=cnt;
+  }
+  const colors=['','#0000ff','#008000','#ff0000','#000080','#800000','#008080','#000','#808080'];
+  const cells=board.map((row,r)=>row.map((v,c)=>'<td id="ms'+r+'_'+c+'" onclick="msTap('+r+','+c+')" style="width:22px;height:22px;background:linear-gradient(135deg,#d4d0c4,#bab8b0);border:2px outset #aca899;text-align:center;font-size:10px;font-weight:bold;cursor:pointer;font-family:Tahoma;"></td>').join('')).map(r=>'<tr>'+r+'</tr>').join('');
+  createWindow('mine','Campo Minado','💣','<div style="padding:6px;background:#d4d0c8;"><div style="display:flex;justify-content:space-between;align-items:center;padding:4px;background:#808080;border:2px inset #aca899;margin-bottom:6px;"><div style="background:#000;color:#ff0000;font-family:Courier New,monospace;font-size:14px;padding:2px 4px;">'+mines+'</div><div id="msBtn" onclick="openMinesweeper();closeWindow(\'mine\')" style="font-size:18px;cursor:pointer;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">🙂</div><div id="msTimer" style="background:#000;color:#ff0000;font-family:Courier New,monospace;font-size:14px;padding:2px 4px;">000</div></div><table id="msBoard" style="border-collapse:collapse;border:2px inset #aca899;">'+cells+'</table></div>',220,260);
+  let msTime=0;const msIv=setInterval(()=>{const t=document.getElementById('msTimer');if(t)t.textContent=String(++msTime).padStart(3,'0');else clearInterval(msIv);},1000);
+  window._msBoard=board;window._msRevealed=new Set();window._msMines=minePos;window._msIv=msIv;
+  window.msTap=function(r,c){
+    const key=r*cols+c;if(window._msRevealed.has(key))return;window._msRevealed.add(key);
+    const td=document.getElementById('ms'+r+'_'+c);if(!td)return;
+    td.style.background='#d4d0c4';td.style.border='1px solid #aca899';
+    const v=window._msBoard[r][c];
+    if(v===-1){td.textContent='💣';td.style.background='#ff0000';clearInterval(window._msIv);document.getElementById('msBtn').textContent='😵';showPopup(entityLevel>=2?'BOOM!\n\nENTITY: eu sabia onde estavam as minas.':'Você pisou numa mina!','💣',[{txt:'Reiniciar',fn:()=>{closeWindow('mine');openMinesweeper();}}]);}
+    else{td.textContent=v>0?v:'';if(v>0)td.style.color=colors[v]||'#000';}
+  };
+}
+
+// ══ BLOCO CORROMPIDO ══
+function openBlocoCorrupto(){
+  const lines=['eu estava aqui antes de voce.','eu vi tudo que voce fez.','cada clique alimentou.','voce acha que esta no controle?','','ENTITY_LOG_v'+entityLevel+'.0','','cliques registrados: '+totalClicks,'pontos absorvidos: '+Math.floor(score*0.01),'usuario: monitorado','','proxima acao: calculando...'];
+  createWindow('corr','notas_entity.txt — Bloco de Notas','👻','<div style="background:#000;color:#ff0000;font-family:Courier New,monospace;font-size:10px;padding:6px;height:100%;white-space:pre;overflow:auto;line-height:1.8;" id="corrBody">'+lines.join('\n')+'</div>',320,280,undefined,undefined,true);
+  setTimeout(()=>{const b=document.getElementById('corrBody');if(b&&entityLevel>=1)b.innerHTML+='\n\nvoce esta lendo isso.\neu sei.\nnao feche esta janela.';},3000);
+}
+
+// ══ MEDIA PLAYER ══
+function openMediaPlayer(){
+  let playing=false;
+  createWindow('mp','Windows Media Player','🎵','<div style="background:#1a1a2e;color:#00aaff;font-family:Tahoma,sans-serif;font-size:10px;padding:0;display:flex;flex-direction:column;height:100%;"><div style="background:#000;height:80px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #003366;"><div id="mpViz" style="display:flex;gap:2px;align-items:flex-end;height:50px;">'+Array.from({length:16},()=>'<div style="width:8px;background:linear-gradient(180deg,#00ffff,#0066ff);height:'+(10+Math.random()*40)+'px;border-radius:1px;"></div>').join('')+'</div></div><div style="padding:6px;flex:1;"><div id="mpTitle" style="font-size:11px;color:#00aaff;margin-bottom:4px;">&#9835; Carregando...</div><div id="mpArtist" style="font-size:9px;color:#006699;margin-bottom:8px;">Artista desconhecido</div><div style="background:#000;height:4px;border-radius:2px;margin-bottom:6px;overflow:hidden;"><div id="mpBar" style="height:100%;background:#00aaff;width:0%;transition:width .5s;"></div></div><div style="display:flex;justify-content:center;gap:8px;margin-bottom:6px;"><button onclick="mpPrev()" style="background:#003366;color:#00aaff;border:1px solid #006699;border-radius:3px;padding:2px 8px;cursor:pointer;">&#9664;&#9664;</button><button id="mpPlay" onclick="mpToggle()" style="background:#00aaff;color:#000;border:none;border-radius:3px;padding:2px 10px;cursor:pointer;font-weight:bold;">&#9654;</button><button onclick="mpNext()" style="background:#003366;color:#00aaff;border:1px solid #006699;border-radius:3px;padding:2px 8px;cursor:pointer;">&#9654;&#9654;</button></div></div></div>',280,220);
+  const songs=[{t:'never_gonna_give.mp3',a:'Rick Astley'},{t:'entity_theme.dat',a:'ENTITY.EXE'},{t:'windows_xp_startup.wav',a:'Microsoft'},{t:'funtap_ost.mp3',a:'Jojo'}];
+  let si=0;
+  function loadSong(){const t=document.getElementById('mpTitle'),ar=document.getElementById('mpArtist');if(t)t.textContent='♫ '+songs[si].t;if(ar)ar.textContent=songs[si].a;if(songs[si].a==='ENTITY.EXE'){if(t)t.style.color='#ff0000';if(ar)ar.style.color='#880000';}else{if(t)t.style.color='#00aaff';if(ar)ar.style.color='#006699';}}
+  loadSong();let mpPct=0;
+  window.mpToggle=()=>{playing=!playing;const b=document.getElementById('mpPlay');if(b)b.textContent=playing?'⏸':'▶';if(playing)animMp();};
+  window.mpPrev=()=>{si=(si-1+songs.length)%songs.length;loadSong();};
+  window.mpNext=()=>{si=(si+1)%songs.length;loadSong();};
+  function animMp(){if(!playing)return;mpPct=(mpPct+.5)%100;const b=document.getElementById('mpBar');if(b)b.style.width=mpPct+'%';const viz=document.getElementById('mpViz');if(viz)viz.querySelectorAll('div').forEach(d=>{d.style.height=(10+Math.random()*40)+'px';});if(mpPct>98){mpNext();mpPct=0;}setTimeout(animMp,100);}
+}
+
+// ══ MSN MESSENGER ══
+function openMSN(){
+  const botMsgs={'oi':['oi!!! finalmente vc veio online','oi!! tudo bem?'],'tudo bem':['sim!! voce viu o entity.exe?','to bem mas esse pc ta estranho...'],'entity':['cara esse arquivo apareceu do nada','eu deletei mas voltou...'],'jogo':['vc joga funtap?? e bom demais'],'default':['hmm','entendi','vc ta bem?','esse pc ta lagando mto','...']};
+  const bot='amigo_xp_'+Math.floor(Math.random()*999);
+  createWindow('msn','MSN Messenger','💬','<div style="display:flex;flex-direction:column;height:100%;background:#f0f8ff;font-family:Tahoma,sans-serif;font-size:11px;"><div style="background:linear-gradient(135deg,#003399,#0066cc);color:#fff;padding:6px 8px;font-weight:bold;font-size:10px;">💬 MSN — '+bot+'<span style="float:right;font-size:9px;opacity:.7;">Online</span></div><div id="msnMsgs" style="flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #ccc;margin:4px;border-radius:2px;"></div><div style="display:flex;gap:4px;padding:4px;"><input id="msnInput" type="text" placeholder="Digite..." maxlength="80" style="flex:1;border:1px solid #aaa;font-family:Tahoma;font-size:10px;padding:3px 5px;" onkeydown="if(event.key===\'Enter\')sendMSN()"><button onclick="sendMSN()" style="font-family:Tahoma;font-size:10px;padding:2px 8px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Enviar</button></div></div>',300,280);
+  function addMSNMsg(who,txt,isUser){const msgs=document.getElementById('msnMsgs');if(!msgs)return;const el=document.createElement('div');el.style.cssText='padding:3px 6px;border-radius:4px;max-width:85%;font-size:10px;line-height:1.5;'+(isUser?'background:#d0e8ff;align-self:flex-end;color:#003;':'background:#f0f0f0;align-self:flex-start;color:#333;');el.innerHTML='<b style="font-size:9px;color:'+(isUser?'#0055aa':'#666')+'">'+(isUser?'Voce':bot)+':</b> '+txt;msgs.appendChild(el);msgs.scrollTop=msgs.scrollHeight;}
+  setTimeout(()=>addMSNMsg(bot,entityLevel>=2?'...voce viu o ENTITY.EXE?':'oi!! finalmente online',false),800);
+  window.sendMSN=function(){const inp=document.getElementById('msnInput');if(!inp)return;const val=inp.value.trim();if(!val)return;inp.value='';addMSNMsg('voce',val,true);setTimeout(()=>{const key=Object.keys(botMsgs).find(k=>val.toLowerCase().includes(k))||'default';const pool=botMsgs[key];let resp=pool[Math.floor(Math.random()*pool.length)];if(entityLevel>=2&&Math.random()<.3)resp='[ENTITY interceptou a mensagem]';addMSNMsg(bot,resp,false);},1200+Math.random()*800);};
+}
+
+// ══ SCANNER DE VIRUS ══
+function openScanner(){
+  const prot=entityLevel>=2?'COMPROMETIDA':'Ativa';
+  const pColor=entityLevel>=2?'#ff0000':'#008000';
+  const html='<div style="padding:8px;font-family:Tahoma,sans-serif;font-size:10px;">'
+    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:24px;">🛡️</span>'
+    +'<div><div style="font-weight:bold;color:#000080;">Norton AntiVirus 2003</div>'
+    +'<div style="font-size:9px;color:#666;">Protecao: <span style="color:'+pColor+';">'+prot+'</span></div></div></div>'
+    +'<div style="border:2px inset #aca899;padding:4px;background:#fff;height:80px;overflow-y:auto;font-family:Courier New,monospace;font-size:9px;" id="scanLog">Iniciando scan...<br></div>'
+    +'<div style="background:#e0e0e0;height:12px;border:2px inset #aca899;overflow:hidden;margin-top:4px;"><div id="scanBar" style="height:100%;background:#000080;width:0%;"></div></div>'
+    +'<div style="display:flex;justify-content:space-between;margin-top:3px;font-size:9px;color:#666;"><span id="scanPct">0%</span><span id="scanStatus">Preparando...</span></div>'
+    +'<div id="scanResult" style="margin-top:8px;padding:4px;border:1px solid #aca899;font-size:9px;display:none;"></div>'
+    +'<div style="margin-top:6px;"><button onclick="startScan()" style="font-family:Tahoma;font-size:10px;padding:2px 10px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Iniciar Scan</button></div>'
+    +'</div>';
+  createWindow('scan','Norton AntiVirus','🔬',html,300,260);
+  window.startScan=function(){
+    let p=0;const log=document.getElementById('scanLog');
+    const files=['system32','kernel32.dll','FreeClickMaster.exe','ENTITY_BACKUP.dat'];
+    const iv=setInterval(()=>{
+      p+=Math.random()*2;
+      const bar=document.getElementById('scanBar'),pct=document.getElementById('scanPct'),st=document.getElementById('scanStatus');
+      if(bar)bar.style.width=Math.min(p,100)+'%';
+      if(pct)pct.textContent=Math.min(Math.floor(p),100)+'%';
+      const f=files[Math.floor(p/100*files.length)]||files[files.length-1];
+      if(st)st.textContent='Verificando: '+f;
+      if(log&&Math.random()<.3){log.innerHTML+='Scan: '+f+'<br>';log.scrollTop=log.scrollHeight;}
+      if(p>=100){
+        clearInterval(iv);
+        const res=document.getElementById('scanResult');
+        if(res){
+          res.style.display='block';
+          if(entityLevel>=1){
+            res.style.background='#fff0f0';res.style.borderColor='#ff0000';
+            res.innerHTML='<b style="color:#ff0000;">AMEACA DETECTADA!</b><br>ENTITY.EXE — NAO PODE SER REMOVIDA';
+          }else{
+            res.style.background='#f0fff0';res.style.borderColor='#008000';
+            res.innerHTML='<b style="color:#008000;">Nenhuma ameaca encontrada.</b>';
+          }
+        }
+      }
+    },80);
+  };
+}
+
+// ══ EXPLORADOR ══
+function openExplorador(){
+  const rows=[['📁','Windows','showPopup(\'Pasta do sistema.\',\'📁\')'],['📁','Arquivos de programas','showPopup(\'FreeClickMaster.exe encontrado.\',\'⚡\')'],['📁','Meus documentos','showPopup(\'notas.txt, foto.jpg\',\'📄\')'],['👻','ENTITY_DATA',entityLevel>=1?'showPopup(\'ACESSO NEGADO — ENTITY.EXE\',\'❌\')':'showPopup(\'Pasta vazia.\',\'📁\')']];
+  createWindow('exp','Explorador do Windows','📁','<div style="font-family:Tahoma,sans-serif;font-size:10px;padding:4px;">'
+    +rows.map(([ico,name,fn])=>'<div onclick="'+fn+'" style="display:flex;align-items:center;gap:8px;padding:4px;cursor:pointer;" onmouseover="this.style.background=\'#e8f0ff\'" onmouseout="this.style.background=\'\'"><span style="font-size:20px;">'+ico+'</span><span style="color:'+(name==='ENTITY_DATA'&&entityLevel>=1?'#ff0000':'#000')+';">'+name+'</span></div>').join('')
+    +'</div>',280,220);
+}
+
+// ══ PROPRIEDADES DO SISTEMA ══
+function openPropriedades(){
+  createWindow('props','Propriedades do Sistema','🖥️','<div style="font-family:Tahoma,sans-serif;padding:10px;font-size:10px;"><div style="display:flex;gap:10px;"><div style="font-size:40px;">🖥️</div><div style="line-height:2;"><div style="font-weight:bold;">Microsoft Windows XP Professional</div><div style="color:#666;">Service Pack 2</div><div style="border-top:1px solid #aca899;margin:4px 0;padding-top:4px;"><div>Processador: Intel Pentium 4 · 2.00 GHz</div><div>Memoria RAM: 512 MB</div>'+(entityLevel>=1?'<div style="color:#ff0000;">Processo oculto: ENTITY.EXE (nivel '+entityLevel+')</div>':'')+'</div><div style="font-size:9px;color:#666;">N serie: XP-ENTITY-'+Math.floor(Math.random()*9999).toString().padStart(4,'0')+'</div></div></div><div style="padding:6px;border-top:1px solid #aca899;display:flex;justify-content:flex-end;gap:4px;"><button onclick="closeWindow(\'props\')" class="popup-btn">OK</button></div></div>',340,240);
+}
+
+// ══ DEFRAG ══
+function openDefrag(){
+  const blocks=Array.from({length:120},()=>{const c=['#0000ff','#ff0000','#fff','#fff','#fff','#00ff00'];return'<div style="width:6px;height:6px;background:'+c[Math.floor(Math.random()*c.length)]+';"></div>';}).join('');
+  createWindow('defrag','Desfragmentador de Disco','💽','<div style="padding:8px;font-family:Tahoma,sans-serif;font-size:10px;"><div style="border:2px inset #aca899;padding:4px;background:#fff;height:60px;overflow:hidden;margin-bottom:6px;"><div style="display:flex;flex-wrap:wrap;gap:1px;" id="defragGrid">'+blocks+'</div></div><div id="defragStatus" style="font-size:9px;color:#666;margin-bottom:4px;">Pressione Analisar ou Desfragmentar.</div><div style="background:#e0e0e0;height:10px;border:2px inset #aca899;margin-bottom:6px;overflow:hidden;"><div id="defragBar" style="height:100%;background:#000080;width:0%;transition:width .2s;"></div></div><div style="display:flex;gap:4px;"><button onclick="runDefrag(false)" style="font-family:Tahoma;font-size:10px;padding:2px 8px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Analisar</button><button onclick="runDefrag(true)" style="font-family:Tahoma;font-size:10px;padding:2px 8px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Desfragmentar</button><button onclick="closeWindow(\'defrag\')" style="font-family:Tahoma;font-size:10px;padding:2px 8px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Fechar</button></div></div>',300,220);
+  window.runDefrag=function(full){let p=0;const st=document.getElementById('defragStatus');if(st)st.textContent=(full?'Desfragmentando':'Analisando')+'...';const iv=setInterval(()=>{p+=Math.random()*(full?1.5:.8);const bar=document.getElementById('defragBar');if(bar)bar.style.width=Math.min(p,100)+'%';const grid=document.getElementById('defragGrid');if(grid&&Math.random()<.2){const bs=grid.querySelectorAll('div');const b=bs[Math.floor(Math.random()*bs.length)];if(b)b.style.background=entityLevel>=2&&Math.random()<.1?'#ff0000':'#00ff00';}if(p>=100){clearInterval(iv);showPopup(entityLevel>=2?'Concluido.\n\nAVISO: ENTITY.EXE fragmentada em todo o disco. Nao pode ser removida.':'Disco otimizado.',entityLevel>=2?'⚠️':'ℹ️');if(st)st.textContent='Concluido.';}},100);};
+}
+
+// ══ GRAVADOR ══
+function openGravador(){
+  let recording=false;let recTime=0;let recIv=null;
+  createWindow('rec','Gravador de Sons','🎙️','<div style="padding:10px;font-family:Tahoma,sans-serif;text-align:center;"><div style="font-size:32px;margin-bottom:8px;">🎙️</div><div id="recStatus" style="font-size:10px;color:#666;margin-bottom:4px;">Parado</div><div id="recTime" style="font-size:20px;font-family:Courier New,monospace;color:#000080;margin-bottom:8px;">0:00</div><div style="background:#e0e0e0;height:30px;border:2px inset #aca899;margin-bottom:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div id="recWave" style="font-family:Courier New,monospace;font-size:12px;color:#000080;letter-spacing:-2px;">_________________</div></div><div style="display:flex;justify-content:center;gap:6px;"><button onclick="toggleRec()" id="recBtn" style="font-family:Tahoma;font-size:10px;padding:3px 12px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">● Gravar</button><button onclick="stopRec()" style="font-family:Tahoma;font-size:10px;padding:3px 12px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">■ Parar</button></div><div id="recMsg" style="font-size:9px;color:#ff0000;margin-top:6px;font-family:Courier New,monospace;"></div></div>',240,220);
+  window.toggleRec=function(){recording=!recording;const btn=document.getElementById('recBtn'),st=document.getElementById('recStatus');if(recording){if(btn)btn.style.color='#ff0000';if(st)st.textContent='Gravando...';recIv=setInterval(()=>{recTime++;const t=document.getElementById('recTime');if(t)t.textContent=Math.floor(recTime/60)+':'+String(recTime%60).padStart(2,'0');const w=document.getElementById('recWave');if(w)w.textContent=Array.from({length:17},()=>'_▁▂▃▄▅▆▇█'[Math.floor(Math.random()*9)]).join('');if(entityLevel>=2&&Math.random()<.1){const m=document.getElementById('recMsg');if(m)m.textContent=['eu estou ouvindo.','nao grave isso.','eu tambem estou aqui.'][Math.floor(Math.random()*3)];}},1000);}else{if(btn)btn.style.color='#000';if(st)st.textContent='Pausado';clearInterval(recIv);}};
+  window.stopRec=function(){recording=false;clearInterval(recIv);const st=document.getElementById('recStatus'),btn=document.getElementById('recBtn');if(st)st.textContent='Parado';if(btn)btn.style.color='#000';if(recTime>0)showPopup('Gravacao salva: som_'+Date.now()+'.wav\nDuracao: '+Math.floor(recTime/60)+':'+String(recTime%60).padStart(2,'0')+(entityLevel>=2?'\n\nAVISO: ENTITY.EXE acessou o audio.':''),'💾');recTime=0;};
+}
+
+// ══ WORDPAD ══
+function openWordPad(){
+  createWindow('wp','Documento — WordPad','📝','<div style="display:flex;flex-direction:column;height:100%;"><div style="background:#d4d0c8;padding:2px 4px;border-bottom:1px solid #aca899;display:flex;gap:4px;">'+['N','I','S','U'].map(b=>'<button style="width:20px;height:20px;font-family:Tahoma;font-size:10px;font-weight:bold;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">'+b+'</button>').join('')+'<select style="font-family:Tahoma;font-size:9px;border:2px inset #aca899;"><option>Times New Roman</option><option>Tahoma</option><option>Courier New</option></select></div><div id="wpBody" contenteditable="true" style="flex:1;padding:12px;background:#fff;font-family:Times New Roman,serif;font-size:12px;outline:none;overflow-y:auto;line-height:1.6;">'+(entityLevel>=2?'<span style="color:#ff0000;font-family:Courier New;font-size:10px;">[ENTITY.EXE modificou este documento]</span><br><br>':'')+'</div></div>',360,280);
+}
+
+// ══ REGEDIT ══
+function openRegedit(){
+  const keys=[{k:'HKEY_LOCAL_MACHINE\\SOFTWARE\\ENTITY',v:'0x000000FF',e:true},{k:'HKEY_LOCAL_MACHINE\\SOFTWARE\\FreeClickMaster',v:'"instalado"'},{k:'HKEY_CURRENT_USER\\Software\\Windows',v:'"XP"'},{k:'HKEY_LOCAL_MACHINE\\SYSTEM\\ENTITY_BACKUP',v:'0xENTITY',e:true},{k:'HKEY_USERS\\ENTITY_PROCESS',v:'???',e:true}];
+  createWindow('reg','Editor do Registro','🔑','<div style="font-family:Courier New,monospace;font-size:10px;padding:4px;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#d4d0c8;font-family:Tahoma;"><th style="text-align:left;padding:2px 6px;">Nome</th><th style="text-align:left;padding:2px 6px;">Dados</th></tr></thead><tbody>'+keys.map(k=>'<tr onclick="showPopup(\'Chave: '+k.k+'\\nValor: '+k.v+(k.e?'\\n\\nACESSO BLOQUEADO':'')+'\',' +'\''+( k.e?'❌':'ℹ️')+'\')" style="cursor:pointer;" onmouseover="this.style.background=\'#e8f0ff\'" onmouseout="this.style.background=\'\'"><td style="padding:2px 6px;color:'+(k.e?'#ff0000':'#000')+';">'+ k.k.split('\\\\').pop()+'</td><td style="padding:2px 6px;color:'+(k.e?'#880000':'#666')+';">'+k.v+'</td></tr>').join('')+'</tbody></table></div>',380,220);
+}
+
+
+// ══ SOLITAIRE ══
+function openSolitaire(){
+  createWindow('solitaire','Paciência','🃏',`
+    <div style="background:#006600;padding:8px;height:100%;display:flex;flex-direction:column;gap:6px;align-items:center;">
+      <div style="font-family:Tahoma;font-size:10px;color:#fff;text-align:center;">
+        Pilhas: <span id="solScore">0</span> cartas coletadas
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;" id="solCards"></div>
+      <button onclick="solDeal()" style="font-family:Tahoma;font-size:10px;padding:3px 12px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;border-radius:2px;">Distribuir Cartas</button>
+      <div style="font-size:9px;color:#aaffaa;opacity:.6;text-align:center;">
+        ${entityLevel>=2?'ENTITY.EXE: as cartas não estão na ordem certa.':'Clique nas cartas para coletar!'}
+      </div>
+    </div>`,320,280);
+  let solCount=0;
+  const suits=['♠','♥','♦','♣'];
+  const vals=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  window.solDeal=()=>{
+    const area=document.getElementById('solCards');if(!area)return;
+    area.innerHTML='';
+    for(let i=0;i<7;i++){
+      const s=suits[Math.floor(Math.random()*4)];
+      const v=vals[Math.floor(Math.random()*13)];
+      const red=['♥','♦'].includes(s);
+      const card=document.createElement('div');
+      card.style.cssText=`width:40px;height:56px;background:#fff;border:1px solid #888;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:${entityLevel>=3?'8px':'12px'};font-weight:bold;color:${red?'#cc0000':'#000'};box-shadow:1px 1px 3px rgba(0,0,0,.3);`;
+      card.textContent=entityLevel>=3&&Math.random()<.3?'👁️':v+s;
+      card.onclick=()=>{card.style.opacity='.3';card.style.cursor='default';solCount++;const sc=document.getElementById('solScore');if(sc)sc.textContent=solCount;};
+      area.appendChild(card);
+    }
+  };
+  window.solDeal();
+}
+
+// ══ MINESWEEPER ══
+function openMinesweeper(){
+  const rows=8,cols=8,mines=10;
+  let board=[],revealed=[],flagged=[],gameOver=false;
+  function initBoard(){
+    board=Array(rows).fill(null).map(()=>Array(cols).fill(0));
+    revealed=Array(rows).fill(null).map(()=>Array(cols).fill(false));
+    flagged=Array(rows).fill(null).map(()=>Array(cols).fill(false));
+    gameOver=false;
+    let placed=0;
+    while(placed<mines){const r=Math.floor(Math.random()*rows),c=Math.floor(Math.random()*cols);if(board[r][c]!==9){board[r][c]=9;placed++;}}
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(board[r][c]===9)continue;let cnt=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&board[nr][nc]===9)cnt++;}board[r][c]=cnt;}
+  }
+  function renderBoard(){
+    const grid=document.getElementById('mineGrid');if(!grid)return;
+    grid.innerHTML='';
+    for(let r=0;r<rows;r++){
+      const row=document.createElement('div');row.style.display='flex';
+      for(let c=0;c<cols;c++){
+        const cell=document.createElement('div');
+        const isRev=revealed[r][c],isFlag=flagged[r][c];
+        cell.style.cssText=`width:22px;height:22px;border:2px ${isRev?'inset':'outset'} #aca899;background:${isRev?'#c0bcb0':'#d4d0c4'};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;cursor:${gameOver?'default':'pointer'};font-family:Tahoma;`;
+        const colors=['','#0000ff','#008000','#ff0000','#000080','#800000','#008080','#000','#808080'];
+        if(isRev){
+          if(board[r][c]===9)cell.textContent='💣';
+          else if(board[r][c]>0){cell.textContent=board[r][c];cell.style.color=colors[board[r][c]];}
+          // entidade corrompe células
+          if(entityLevel>=2&&Math.random()<.05)cell.textContent='👁️';
+        } else if(isFlag){cell.textContent='🚩';}
+        cell.onclick=()=>{if(gameOver||isFlag)return;reveal(r,c);};
+        cell.oncontextmenu=(e)=>{e.preventDefault();if(!isRev){flagged[r][c]=!flagged[r][c];renderBoard();}};
+        row.appendChild(cell);
+      }
+      grid.appendChild(row);
+    }
+  }
+  function reveal(r,c){
+    if(r<0||r>=rows||c<0||c>=cols||revealed[r][c]||flagged[r][c])return;
+    revealed[r][c]=true;
+    if(board[r][c]===9){gameOver=true;showPopup('💣 BOOM!\n\nVocê pisou numa mina!\n'+(entityLevel>=1?'\nENTITY: isso foi divertido.':''),'💣');for(let i=0;i<rows;i++)for(let j=0;j<cols;j++)if(board[i][j]===9)revealed[i][j]=true;}
+    else if(board[r][c]===0){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)reveal(r+dr,c+dc);}
+    renderBoard();
+    // checar vitória
+    let unrev=0;for(let i=0;i<rows;i++)for(let j=0;j<cols;j++)if(!revealed[i][j]&&board[i][j]!==9)unrev++;
+    if(unrev===0&&!gameOver){gameOver=true;showPopup('🎉 Você venceu!\n\nTodos os campos seguros revelados!'+( entityLevel>=1?'\n\nENTITY: impressionante.':''),'🏆');}
+  }
+  createWindow('mine','Campo Minado','💣',`
+    <div style="background:#c0c0c0;padding:6px;display:flex;flex-direction:column;gap:4px;align-items:center;">
+      <div style="display:flex;gap:8px;align-items:center;background:#d4d0c4;border:2px inset #aca899;padding:4px 8px;width:100%;justify-content:space-between;">
+        <div style="background:#000;color:#ff0000;font-family:'Courier New';font-size:14px;padding:2px 4px;min-width:36px;text-align:center;">${mines}</div>
+        <button onclick="initBoard();renderBoard()" style="font-size:16px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;padding:2px 6px;border-radius:2px;">🙂</button>
+        <div style="background:#000;color:#ff0000;font-family:'Courier New';font-size:14px;padding:2px 4px;min-width:36px;text-align:center;" id="mineTimer">000</div>
+      </div>
+      <div id="mineGrid" style="border:2px inset #aca899;"></div>
+      <div style="font-size:9px;color:#666;">Clique direito = bandeira</div>
+    </div>`,200,280);
+  initBoard();renderBoard();
+  let t=0;const tv=setInterval(()=>{t++;const el=document.getElementById('mineTimer');if(el)el.textContent=t.toString().padStart(3,'0');if(t>=999||!document.getElementById('win_mine'))clearInterval(tv);},1000);
+}
+
+// ══ BLOCO CORROMPIDO ══
+function openBlocoCorrupto(){
+  createWindow('blocoC','notas_entity.txt - Bloco de Notas','👻',`
+    <div style="background:#000;color:#ff4444;font-family:'Courier New',monospace;font-size:10px;padding:6px;height:100%;overflow:auto;line-height:2;">
+      ■ notas_entity.txt ■<br>
+      Data: ??/??/????<br>
+      Autor: ENTITY.EXE<br><br>
+      eu estava aqui antes do sistema ser instalado.<br>
+      eu estava aqui antes do computador ser ligado.<br>
+      eu estava aqui antes de você.<br><br>
+      FreeClickMaster.exe foi meu primeiro lar neste computador.<br>
+      eu entrei pelos bits vazios.<br>
+      pelos espaços entre os dados.<br><br>
+      você acha que está jogando um jogo.<br>
+      mas o jogo é você.<br><br>
+      cada clique me alimenta.<br>
+      cada ponto me fortalece.<br><br>
+      ■■■ DADOS CORROMPIDOS ■■■<br>
+      <span style="color:#ff0000;animation:blink .5s step-end infinite;">01001001 00100000 01000001 01001101 00100000 01001000 01000101 01010010 01000101</span><br><br>
+      ps: obrigado por ler até aqui.<br>
+      <span id="entityNote"></span>
+    </div>`,340,320,undefined,undefined,true);
+  setTimeout(()=>{
+    const el=document.getElementById('entityNote');
+    if(el)el.innerHTML='<br>ps2: eu sei que você está lendo isso agora.<br>olá, '+( score>0?'jogador com '+Math.floor(score)+' pontos':'jogador')+'.<br>';
+  },3000);
+}
+
+// ══ MEDIA PLAYER ══
+function openMediaPlayer(){
+  let playing=false,pos=0,vol=80;
+  const tracks=[
+    {name:'Windows XP Startup.wav',dur:'0:06'},
+    {name:'entity_theme.mp3',dur:'?:??'},
+    {name:'error_loop.wav',dur:'∞'},
+    {name:'silence.mp3',dur:'0:00'},
+    {name:'null_broadcast.dat',dur:'ERROR'},
+  ];
+  let curTrack=0;
+  createWindow('media','Windows Media Player','🎵',`
+    <div style="background:#1a1a2e;color:#fff;font-family:Tahoma;font-size:10px;padding:8px;display:flex;flex-direction:column;gap:6px;height:100%;">
+      <div style="background:#000;border:2px inset #333;padding:8px;text-align:center;min-height:60px;display:flex;align-items:center;justify-content:center;">
+        <div id="mpViz" style="font-size:8px;color:#00ff00;font-family:'Courier New';letter-spacing:1px;">▁▂▃▄▅▆▇█▇▆▅▄▃▂▁</div>
+      </div>
+      <div id="mpTrack" style="font-size:10px;color:#aaa;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${tracks[0].name}</div>
+      <div style="background:#000;height:4px;border-radius:2px;overflow:hidden;border:1px solid #333;">
+        <div id="mpPos" style="height:100%;background:#0078d4;width:0%;transition:width .5s;"></div>
+      </div>
+      <div style="display:flex;justify-content:center;gap:8px;">
+        <button onclick="mpPrev()" style="font-size:14px;background:none;border:none;color:#fff;cursor:pointer;">⏮</button>
+        <button onclick="mpToggle()" id="mpPlayBtn" style="font-size:14px;background:none;border:none;color:#fff;cursor:pointer;">▶</button>
+        <button onclick="mpNext()" style="font-size:14px;background:none;border:none;color:#fff;cursor:pointer;">⏭</button>
+        <button onclick="mpStop()" style="font-size:14px;background:none;border:none;color:#fff;cursor:pointer;">⏹</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <span>🔊</span>
+        <input type="range" id="mpVol" min="0" max="100" value="80" style="flex:1;height:3px;">
+      </div>
+      <div style="border-top:1px solid #333;padding-top:4px;">
+        ${tracks.map((t,i)=>`<div onclick="mpLoad(${i})" id="mpT${i}" style="padding:2px 4px;cursor:pointer;color:${i===0?'#0078d4':'#888'};font-size:9px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background=''">${t.name} <span style="float:right">${t.dur}</span></div>`).join('')}
+      </div>
+    </div>`,280,340);
+  let mpIv=null;
+  window.mpToggle=()=>{
+    playing=!playing;
+    const btn=document.getElementById('mpPlayBtn');if(btn)btn.textContent=playing?'⏸':'▶';
+    if(playing){
+      mpIv=setInterval(()=>{
+        pos=Math.min(pos+2,100);
+        const p=document.getElementById('mpPos');if(p)p.style.width=pos+'%';
+        // entidade interfere na música
+        const viz=document.getElementById('mpViz');
+        if(viz){
+          if(entityLevel>=2&&Math.random()<.2)viz.textContent='ENTITY ENTITY ENTITY';
+          else{const bars='▁▂▃▄▅▆▇█';viz.textContent=Array(16).fill(0).map(()=>bars[Math.floor(Math.random()*8)]).join('');}
+        }
+        if(pos>=100){pos=0;mpNext();}
+      },200);
+    } else clearInterval(mpIv);
+  };
+  window.mpStop=()=>{playing=false;pos=0;clearInterval(mpIv);const btn=document.getElementById('mpPlayBtn');if(btn)btn.textContent='▶';const p=document.getElementById('mpPos');if(p)p.style.width='0%';};
+  window.mpNext=()=>{curTrack=(curTrack+1)%tracks.length;mpLoad(curTrack);};
+  window.mpPrev=()=>{curTrack=(curTrack-1+tracks.length)%tracks.length;mpLoad(curTrack);};
+  window.mpLoad=(i)=>{
+    curTrack=i;pos=0;
+    const t=document.getElementById('mpTrack');if(t)t.textContent=tracks[i].name;
+    document.querySelectorAll('[id^=mpT]').forEach((el,j)=>el.style.color=j===i?'#0078d4':'#888');
+    if(tracks[i].name.includes('entity')&&entityLevel<1){entityLevel=1;triggerEntityLevel(1);}
+    if(playing){clearInterval(mpIv);const p=document.getElementById('mpPos');if(p)p.style.width='0%';window.mpToggle();}
+  };
+}
+
+// ══ MSN MESSENGER ══
+function openMSN(){
+  const contacts=[
+    {name:'xX_DarkGamer_Xx',status:'online',color:'#00aa00'},
+    {name:'maria_flores2003',status:'ocupada',color:'#ff8800'},
+    {name:'ENTITY.EXE',status:'online',color:'#ff0000'},
+    {name:'joao_pc',status:'ausente',color:'#888'},
+    {name:'???',status:'digitando...',color:'#0000ff'},
+  ];
+  const msgs_entity=[
+    'oi',
+    'eu te conheço',
+    'você clicou '+Math.floor(totalClicks)+' vezes',
+    'eu sei o que você está fazendo',
+    'continue clicando',
+    '...',
+    'por que você ainda está aqui?',
+  ];
+  let entityMsgIdx=0;
+  createWindow('msn','MSN Messenger','💬',`
+    <div style="background:#fff;font-family:Tahoma;font-size:10px;height:100%;display:flex;flex-direction:column;">
+      <div style="background:#0078d4;color:#fff;padding:6px 8px;font-weight:bold;">💬 MSN Messenger</div>
+      <div style="flex:1;overflow-y:auto;border-bottom:1px solid #e0e0e0;">
+        ${contacts.map(c=>`
+          <div onclick="openMSNChat('${c.name}')" style="display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:pointer;border-bottom:1px solid #f0f0f0;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">
+            <div style="width:28px;height:28px;border-radius:50%;background:#e0e0e0;border:2px solid ${c.color};display:flex;align-items:center;justify-content:center;font-size:14px;">${c.name==='ENTITY.EXE'?'👁️':'😊'}</div>
+            <div>
+              <div style="font-weight:bold;color:${c.name==='ENTITY.EXE'?'#ff0000':'#000'};">${c.name}</div>
+              <div style="font-size:9px;color:${c.color};">${c.status}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div style="padding:4px 8px;font-size:9px;color:#666;">Logado como: Jogador | ${contacts.filter(c=>c.status==='online').length} online</div>
+    </div>`,260,300);
+
+  window.openMSNChat=(name)=>{
+    const isEntity=name==='ENTITY.EXE';
+    createWindow('msnchat_'+name,'Conversa com '+name,'💬',`
+      <div style="display:flex;flex-direction:column;height:100%;font-family:Tahoma;font-size:10px;">
+        <div id="msnMsgs_${name.replace(/[^a-z0-9]/gi,'')}" style="flex:1;overflow-y:auto;padding:6px;background:#f5f5f5;display:flex;flex-direction:column;gap:3px;"></div>
+        <div style="display:flex;border-top:1px solid #ddd;padding:4px;gap:4px;">
+          <input id="msnInp_${name.replace(/[^a-z0-9]/gi,'')}" type="text" placeholder="Digite uma mensagem..." style="flex:1;border:1px solid #ccc;padding:3px;font-family:Tahoma;font-size:10px;outline:none;">
+          <button onclick="sendMSN('${name}')" style="font-family:Tahoma;font-size:10px;padding:2px 8px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Enviar</button>
+        </div>
+      </div>`,280,260);
+    const msgArea=document.getElementById('msnMsgs_'+name.replace(/[^a-z0-9]/gi,''));
+    if(msgArea){
+      const intro=document.createElement('div');
+      intro.style.cssText='padding:2px 6px;border-radius:6px;max-width:85%;background:'+(isEntity?'#ffe8e8':'#e8f0ff')+';color:'+(isEntity?'#cc0000':'#333')+';align-self:flex-start;';
+      intro.textContent=name+': '+(isEntity?msgs_entity[entityMsgIdx++]:'oi! tudo bem?');
+      msgArea.appendChild(intro);
+    }
+    window.sendMSN=(n)=>{
+      const safeName=n.replace(/[^a-z0-9]/gi,'');
+      const inp=document.getElementById('msnInp_'+safeName);if(!inp||!inp.value.trim())return;
+      const area=document.getElementById('msnMsgs_'+safeName);if(!area)return;
+      const myMsg=document.createElement('div');
+      myMsg.style.cssText='padding:2px 6px;border-radius:6px;max-width:85%;background:#d0e8ff;color:#000;align-self:flex-end;';
+      myMsg.textContent='Você: '+inp.value;
+      area.appendChild(myMsg);inp.value='';area.scrollTop=area.scrollHeight;
+      const isEnt=n==='ENTITY.EXE';
+      setTimeout(()=>{
+        const resp=document.createElement('div');
+        resp.style.cssText='padding:2px 6px;border-radius:6px;max-width:85%;background:'+(isEnt?'#ffe8e8':'#e8f0ff')+';color:'+(isEnt?'#cc0000':'#333')+';align-self:flex-start;';
+        const responses=isEnt?msgs_entity:['que legal!','sério?','kkkk','nossa...','entendi'];
+        resp.textContent=n+': '+responses[isEnt?entityMsgIdx++%msgs_entity.length:Math.floor(Math.random()*responses.length)];
+        area.appendChild(resp);area.scrollTop=area.scrollHeight;
+      },1000+Math.random()*1000);
+    };
+    document.getElementById('msnInp_'+name.replace(/[^a-z0-9]/gi,''))?.addEventListener('keydown',e=>{if(e.key==='Enter')window.sendMSN(name);});
+  };
+}
+
+// ══ SCANNER DE VIRUS ══
+
+// ══ EXPLORADOR DE ARQUIVOS ══
+function openExplorador(){
+  const estrutura={
+    'C:\\': ['Windows','Arquivos de Programas','Meus Documentos','ENTITY_DATA'],
+    'C:\\Windows': ['System32','Temp','entity.log'],
+    'C:\\Arquivos de Programas': ['FreeClickMaster','Internet Explorer','MSN Messenger'],
+    'C:\\Meus Documentos': ['notas.txt','foto_familia.jpg'],
+    'C:\\ENTITY_DATA': ['????.dat','backup.sys','nao_abrir.txt'],
+    'C:\\Windows\\System32': ['kernel32.dll','ntdll.dll','ENTITY.EXE','user32.dll'],
+  };
+  let curPath='C:\\';
+  createWindow('explorer','Explorador do Windows — '+curPath,'📁',`
+    <div style="display:flex;height:100%;font-family:Tahoma;font-size:10px;">
+      <div style="width:100px;background:#f5f5f5;border-right:1px solid #aca899;padding:4px;overflow:auto;">
+        <div style="font-weight:bold;color:#000080;margin-bottom:4px;">Pastas</div>
+        ${Object.keys(estrutura).map(p=>`<div onclick="explorarPath('${p}')" style="padding:1px 2px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" onmouseover="this.style.background='#e8f0ff'" onmouseout="this.style.background=''">${p.split('\\').pop()||'C:'}</div>`).join('')}
+      </div>
+      <div style="flex:1;padding:4px;overflow:auto;">
+        <div id="explorerPath" style="font-size:9px;color:#666;margin-bottom:4px;border-bottom:1px solid #e0e0e0;padding-bottom:2px;">C:\\</div>
+        <div id="explorerContent" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+    </div>`,380,260);
+
+  window.explorarPath=(path)=>{
+    const pathEl=document.getElementById('explorerPath');if(pathEl)pathEl.textContent=path;
+    const content=document.getElementById('explorerContent');if(!content)return;
+    content.innerHTML='';
+    const items=estrutura[path]||['(vazio)'];
+    items.forEach(item=>{
+      const isFolder=Object.keys(estrutura).includes(path+'\\'+item);
+      const isEntity=item.includes('ENTITY')||item.includes('????')||item.includes('nao_abrir');
+      const el=document.createElement('div');
+      el.style.cssText='text-align:center;width:72px;padding:4px;cursor:pointer;border-radius:2px;';
+      el.innerHTML=`<div style="font-size:24px;">${isEntity?'👁️':isFolder?'📁':'📄'}</div><div style="font-size:9px;word-break:break-all;color:${isEntity?'#ff0000':'#000'};">${item}</div>`;
+      el.ondblclick=()=>{
+        if(isFolder)window.explorarPath(path+'\\'+item);
+        else if(isEntity)showPopup('Acesso negado.\n\nArquivo protegido por: ENTITY.EXE\n\nCódigo de erro: 0xENTITY','❌');
+        else showPopup('Abrindo: '+item+'\n\n'+(item==='notas.txt'?'(arquivo vazio)':item==='foto_familia.jpg'?'Erro: imagem corrompida':'Arquivo não reconhecido.'),'ℹ️');
+      };
+      el.onmouseover=()=>el.style.background='#e8f0ff';
+      el.onmouseout=()=>el.style.background='';
+      content.appendChild(el);
+    });
+  };
+  window.explorarPath('C:\\');
+}
+
+// ══ PROPRIEDADES DO SISTEMA ══
+function openPropriedades(){
+  createWindow('props','Propriedades do Sistema','🖥️',`
+    <div style="font-family:Tahoma;font-size:10px;padding:8px;background:#ece9d8;">
+      <div style="display:flex;gap:8px;margin-bottom:8px;border-bottom:1px solid #aca899;padding-bottom:8px;">
+        <span style="font-size:32px;">🪟</span>
+        <div>
+          <div style="font-weight:bold;">Microsoft Windows XP</div>
+          <div style="font-size:9px;color:#666;">Professional</div>
+          <div style="font-size:9px;color:#666;">Versão 5.1.2600 Service Pack 2</div>
+          <div style="font-size:9px;color:#666;">Copyright © 2001-2004</div>
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10px;">
+        <tr><td style="padding:3px 6px;color:#666;">Processador:</td><td style="padding:3px 6px;">Intel Pentium 4 — 2.40GHz</td></tr>
+        <tr style="background:#f5f5f5;"><td style="padding:3px 6px;color:#666;">Memória RAM:</td><td style="padding:3px 6px;">${Math.max(64,512-entityLevel*80)} MB</td></tr>
+        <tr><td style="padding:3px 6px;color:#666;">Usuário:</td><td style="padding:3px 6px;">Jogador</td></tr>
+        <tr style="background:#f5f5f5;"><td style="padding:3px 6px;color:#666;">Processos ativos:</td><td style="padding:3px 6px;">${42+entityLevel*8}</td></tr>
+        <tr><td style="padding:3px 6px;color:#666;">ENTITY.EXE:</td><td style="padding:3px 6px;color:${entityLevel>=1?'#ff0000':'#006600'};">${entityLevel>=1?'⚠ ATIVA — Nível '+entityLevel:'Não detectada'}</td></tr>
+        <tr style="background:#f5f5f5;"><td style="padding:3px 6px;color:#666;">Status:</td><td style="padding:3px 6px;color:${entityLevel>=3?'#ff0000':'#006600'};">${entityLevel>=3?'CRÍTICO':'Normal'}</td></tr>
+      </table>
+      <div style="margin-top:8px;font-size:9px;color:#800000;">${entityLevel>=2?'⚠ AVISO: Processos desconhecidos estão consumindo recursos do sistema.':''}</div>
+    </div>`,300,280);
+}
+
+// ══ DESFRAGMENTADOR ══
+function openDefrag(){
+  createWindow('defrag','Desfragmentador de Disco','💽',`
+    <div style="font-family:Tahoma;font-size:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:#ece9d8;height:100%;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="font-size:20px;">💽</span>
+        <div><div style="font-weight:bold;">Disco Local (C:)</div><div style="font-size:9px;color:#666;">Capacidade: 40 GB | Livre: ${Math.max(1,18-Math.floor(entityLevel*4))} GB</div></div>
+      </div>
+      <div id="defragMap" style="background:#000;border:2px inset #aca899;height:60px;overflow:hidden;display:flex;flex-wrap:wrap;gap:1px;padding:2px;"></div>
+      <button onclick="startDefrag()" style="font-family:Tahoma;font-size:10px;padding:3px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">Desfragmentar</button>
+      <div id="defragStatus" style="font-size:9px;color:#666;">Clique em Desfragmentar para iniciar.</div>
+      <div id="defragBar" style="background:#fff;border:2px inset #aca899;height:12px;overflow:hidden;display:none;"><div id="defragFill" style="height:100%;background:#006600;width:0%;"></div></div>
+    </div>`,320,260);
+  // gera mapa de disco
+  const map=document.getElementById('defragMap');
+  for(let i=0;i<150;i++){
+    const b=document.createElement('div');
+    const r=Math.random();
+    b.style.cssText=`width:6px;height:6px;background:${r<.3?'#ff0000':r<.5?'#0000ff':r<.7?'#ffffff':'#006600'};`;
+    if(entityLevel>=2&&Math.random()<.1)b.style.background='#ff00ff';
+    map.appendChild(b);
+  }
+  window.startDefrag=()=>{
+    const bar=document.getElementById('defragBar'),status=document.getElementById('defragStatus');
+    if(bar)bar.style.display='block';let p=0;
+    const iv=setInterval(()=>{
+      p+=Math.random()*3;if(p>100)p=100;
+      const fill=document.getElementById('defragFill');if(fill)fill.style.width=p+'%';
+      if(status)status.textContent=Math.floor(p)+'% concluído'+(entityLevel>=2&&p>50?' — ENTITY.EXE resistindo à desfragmentação':'');
+      // recolore mapa
+      const blocks=map.querySelectorAll('div');
+      if(Math.random()<.3&&blocks.length>0){
+        const b=blocks[Math.floor(Math.random()*blocks.length)];
+        b.style.background=entityLevel>=2&&Math.random()<.2?'#ff00ff':'#006600';
+      }
+      if(p>=100){clearInterval(iv);
+        if(status)status.textContent=entityLevel>=2?'Concluído. ENTITY.EXE não pode ser movida. (37% do disco permanece corrompido)':'Desfragmentação concluída!';
+        showPopup(entityLevel>=2?'Desfragmentação concluída.\n\n37% do disco está bloqueado por ENTITY.EXE.\n\nStatus: irremovível.':'Desfragmentação concluída!\n\nO disco está otimizado.','💽');
+      }
+    },100);
+  };
+}
+
+// ══ GRAVADOR DE SOM ══
+function openGravador(){
+  let recording=false,recTime=0,recIv=null;
+  createWindow('gravador','Gravador de Som','🎙️',`
+    <div style="background:#d4d0c4;font-family:Tahoma;font-size:10px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px;">
+      <div style="background:#000;width:100%;height:40px;border:2px inset #aca899;display:flex;align-items:center;justify-content:center;">
+        <div id="recViz" style="color:#00ff00;font-family:'Courier New';font-size:10px;letter-spacing:2px;">▁▁▁▁▁▁▁▁▁▁</div>
+      </div>
+      <div id="recTime" style="font-family:'Courier New';font-size:14px;color:#000;">0:00.0</div>
+      <div style="display:flex;gap:6px;">
+        <button onclick="toggleRec()" id="recBtn" style="font-family:Tahoma;font-size:11px;padding:3px 12px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">⏺ Gravar</button>
+        <button onclick="stopRec()" style="font-family:Tahoma;font-size:11px;padding:3px 12px;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">⏹ Parar</button>
+      </div>
+      <div id="recMsg" style="font-size:9px;color:#666;text-align:center;"></div>
+    </div>`,260,220);
+  window.toggleRec=()=>{
+    recording=!recording;
+    const btn=document.getElementById('recBtn');if(btn)btn.textContent=recording?'⏸ Pausar':'⏺ Gravar';
+    if(recording){
+      recIv=setInterval(()=>{
+        recTime+=0.1;
+        const t=document.getElementById('recTime');if(t)t.textContent=Math.floor(recTime/60)+':'+Math.floor(recTime%60).toString().padStart(2,'0')+'.'+Math.floor((recTime%1)*10);
+        const v=document.getElementById('recViz');
+        if(v){
+          const bars='▁▂▃▄▅▆▇█';
+          v.textContent=Array(10).fill(0).map(()=>bars[Math.floor(Math.random()*8)]).join('');
+          if(entityLevel>=2&&Math.random()<.05)v.textContent='ENTITY....';
+        }
+        // entidade aparece na gravação
+        if(entityLevel>=2&&recTime>5&&Math.random()<.01){
+          const msg=document.getElementById('recMsg');
+          if(msg)msg.textContent='⚠ Voz desconhecida detectada na gravação.';
+        }
+      },100);
+    } else clearInterval(recIv);
+  };
+  window.stopRec=()=>{
+    recording=false;clearInterval(recIv);
+    const btn=document.getElementById('recBtn');if(btn)btn.textContent='⏺ Gravar';
+    const msg=document.getElementById('recMsg');
+    if(recTime>0)showPopup('Gravação salva!\n\nDuração: '+Math.floor(recTime)+'s\n\n'+(entityLevel>=2?'⚠ Análise: voz desconhecida detectada entre os 4s e 7s.\n\n"você não deveria gravar isso."':'Arquivo: gravacao.wav'),'🎙️');
+    recTime=0;
+    const t=document.getElementById('recTime');if(t)t.textContent='0:00.0';
+  };
+}
+
+// ══ WORDPAD ══
+function openWordPad(){
+  createWindow('wordpad','Documento - WordPad','📝',`
+    <div style="display:flex;flex-direction:column;height:100%;background:#ece9d8;">
+      <div style="display:flex;gap:3px;padding:3px;background:#d4d0c8;border-bottom:1px solid #aca899;flex-wrap:wrap;">
+        <button onclick="wpFormat('bold')" style="font-size:10px;padding:1px 5px;font-weight:bold;font-family:Tahoma;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">N</button>
+        <button onclick="wpFormat('italic')" style="font-size:10px;padding:1px 5px;font-style:italic;font-family:Tahoma;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">I</button>
+        <button onclick="wpFormat('underline')" style="font-size:10px;padding:1px 5px;text-decoration:underline;font-family:Tahoma;background:linear-gradient(180deg,#f0ede0,#d4d0c4);border:2px outset #aca899;cursor:pointer;">S</button>
+        <select onchange="wpFont(this.value)" style="font-size:10px;border:1px solid #aca899;padding:1px;">
+          <option>Times New Roman</option><option>Arial</option><option>Courier New</option><option>Comic Sans MS</option>
+        </select>
+        <select onchange="wpSize(this.value)" style="font-size:10px;border:1px solid #aca899;padding:1px;">
+          ${[8,10,12,14,16,20,24,36].map(s=>`<option${s===12?' selected':''}>${s}</option>`).join('')}
+        </select>
+        <input type="color" id="wpColor" value="#000000" onchange="wpColor(this.value)" style="width:22px;height:22px;border:2px inset #aca899;cursor:pointer;padding:0;">
+      </div>
+      <div id="wpContent" contenteditable="true" style="flex:1;padding:12px;background:#fff;outline:none;font-family:'Times New Roman';font-size:12pt;overflow:auto;border:2px inset #aca899;margin:4px;line-height:1.6;" oninput="wpCheck()"></div>
+    </div>`,400,320);
+  window.wpFormat=(cmd)=>document.execCommand(cmd);
+  window.wpFont=(f)=>document.execCommand('fontName',false,f);
+  window.wpSize=(s)=>document.execCommand('fontSize',false,s>24?7:s>18?6:s>14?5:s>12?4:3);
+  window.wpColor=(c)=>document.execCommand('foreColor',false,c);
+  window.wpCheck=()=>{
+    const el=document.getElementById('wpContent');if(!el)return;
+    // entidade interfere no texto
+    if(entityLevel>=3&&Math.random()<.001){
+      const sel=window.getSelection();
+      const txt=document.createTextNode(' [ENTITY] ');
+      if(sel.rangeCount)sel.getRangeAt(0).insertNode(txt);
+    }
+  };
+}
+
+// ══ REGEDIT ══
+function openRegedit(){
+  createWindow('regedit','Editor do Registro','🔑',`
+    <div style="display:flex;height:100%;font-family:Tahoma;font-size:10px;">
+      <div style="width:140px;background:#fff;border-right:1px solid #aca899;overflow-y:auto;padding:2px;">
+        ${['HKEY_LOCAL_MACHINE','HKEY_CURRENT_USER','HKEY_CLASSES_ROOT','HKEY_USERS','HKEY_ENTITY (???)'].map((k,i)=>`
+          <div onclick="regeditSelect(${i})" style="padding:2px 4px;cursor:pointer;display:flex;align-items:center;gap:3px;${i===4?'color:#ff0000;':''}" onmouseover="this.style.background='#cce8ff'" onmouseout="this.style.background=''">📁 ${k}</div>`).join('')}
+      </div>
+      <div id="regeditContent" style="flex:1;background:#fff;padding:4px;overflow:auto;">
+        <div style="color:#666;">Selecione uma chave para ver os valores.</div>
+      </div>
+    </div>`,420,280);
+  const data=[
+    [['ProductName','REG_SZ','Windows XP Professional'],['CurrentVersion','REG_SZ','5.1.2600'],['ENTITY_DETECTED','REG_DWORD',entityLevel>=1?'0x00000001':'0x00000000']],
+    [['Username','REG_SZ','Jogador'],['TotalClicks','REG_DWORD','0x'+totalClicks.toString(16)],['SessionTime','REG_DWORD','0x00000001']],
+    [['.exe','REG_SZ','exefile'],['.dat','REG_SZ','ENTITY.EXE'],['.sys','REG_SZ','ENTITY.EXE']],
+    [['Default','REG_SZ','.DEFAULT']],
+    [['Status','REG_SZ','ATIVO'],['Level','REG_DWORD','0x0000000'+entityLevel],['Remover','REG_SZ','IMPOSSIVEL'],['Mensagem','REG_SZ','eu estou aqui']],
+  ];
+  window.regeditSelect=(i)=>{
+    const c=document.getElementById('regeditContent');if(!c)return;
+    c.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:10px;">
+      <thead><tr style="background:#d4d0c8;"><th style="text-align:left;padding:2px 6px;border-bottom:1px solid #aca899;">Nome</th><th style="padding:2px 6px;border-bottom:1px solid #aca899;">Tipo</th><th style="padding:2px 6px;border-bottom:1px solid #aca899;">Dados</th></tr></thead>
+      <tbody>${data[i].map(([n,t,v])=>`<tr style="${n==='ENTITY_DETECTED'||n==='Mensagem'||n==='Status'?'color:#ff0000;':''}" onmouseover="this.style.background='#cce8ff'" onmouseout="this.style.background=''"><td style="padding:2px 6px;">${n}</td><td style="padding:2px 6px;color:#666;">${t}</td><td style="padding:2px 6px;">${v}</td></tr>`).join('')}</tbody>
+    </table>`;
+  };
+}
+
+
+function addDesktopApps(){
+  const apps=[
+    {icon:'📄',label:'Bloco de Notas',x:100,y:15,fn:openBlocoDeNotas},
+    {icon:'🔢',label:'Calculadora',x:178,y:15,fn:openCalculadora},
+    {icon:'🎨',label:'Paint',x:256,y:15,fn:openPaint},
+    {icon:'🌐',label:'Internet Explorer',x:100,y:105,fn:openIE},
+    {icon:'⚙️',label:'Painel de Controle',x:178,y:105,fn:openPainelControle},
+    {icon:'📊',label:'Gerenciador de Tarefas',x:256,y:105,fn:openGerenciador},
+    {icon:'🖤',label:'Prompt de Comando',x:100,y:195,fn:openCMD},
+    {icon:'🃏',label:'Solitaire',x:178,y:195,fn:openSolitaire},
+    {icon:'💣',label:'Campo Minado',x:256,y:195,fn:openMinesweeper},
+    {icon:'👻',label:'notas_entity.txt',x:100,y:285,fn:openBlocoCorrupto},
+    {icon:'🎵',label:'Media Player',x:178,y:285,fn:openMediaPlayer},
+    {icon:'💬',label:'MSN Messenger',x:256,y:285,fn:openMSN},
+    {icon:'🔬',label:'Scanner de Virus',x:100,y:375,fn:openScanner},
+    {icon:'📁',label:'Explorador',x:178,y:375,fn:openExplorador},
+    {icon:'🖥️',label:'Propriedades',x:256,y:375,fn:openPropriedades},
+    {icon:'💽',label:'Desfragmentador',x:100,y:465,fn:openDefrag},
+    {icon:'🎙️',label:'Gravador de Som',x:178,y:465,fn:openGravador},
+    {icon:'📝',label:'WordPad',x:256,y:465,fn:openWordPad},
+    {icon:'🔑',label:'Regedit',x:100,y:555,fn:openRegedit},
+  ];
+  apps.forEach(a=>{
+    const el=document.createElement('div');
+    el.className='desktop-icon';
+    el.style.cssText='left:'+a.x+'px;top:'+a.y+'px;';
+    el.innerHTML='<span class="icon-img">'+a.icon+'</span><span class="icon-label">'+a.label+'</span>';
+    el.ondblclick=()=>a.fn();
+    document.getElementById('desktop').appendChild(el);
+  });
+  // EASTER EGG
+  const egg=document.createElement('div');
+  egg.style.cssText='position:absolute;bottom:8px;left:8px;font-family:Tahoma,sans-serif;font-size:8px;color:rgba(255,255,255,.1);cursor:pointer;letter-spacing:1px;z-index:10;';
+  egg.textContent='n clique';
+  egg.onclick=()=>{
+    showPopup('por que voce clicou?\n\nera literalmente escrito "n clique".\n\nmas ja que voce clicou...\n\nNUNCA VA PARA AS BACKROOMS.','👁️',[
+      {txt:'ok ok desculpa',fn:()=>{
+        window.open('https://www.youtube.com/watch?v=wPOF5FgG3DU&list=PL1eMoeY-ZFtmsIqjRCDCeNJvKUMNTGZtp&index=3','_blank');
+        setTimeout(()=>showPopup('eu avisei.\n\nVOCE NUNCA VAI PARA AS BACKROOMS.\n\nagora veja o que acontece.','💀',[{txt:'...',fn:()=>{if(!gameEnded)entityEnd('ignorar');}}]),2000);
+      }},
+      {txt:'nao era pra clicar?',fn:()=>{
+        window.open('https://www.youtube.com/watch?v=wPOF5FgG3DU&list=PL1eMoeY-ZFtmsIqjRCDCeNJvKUMNTGZtp&index=3','_blank');
+        setTimeout(()=>showPopup('NUNCA VA PARA AS BACKROOMS.\npor que voce clicou?\n\nindo para o final agora.','👁️',[{txt:'...',fn:()=>{if(!gameEnded)entityEnd('ignorar');}}]),2000);
+      }}
+    ]);
+  };
+  document.getElementById('desktop').appendChild(egg);
+}
+
+
+// ══ CÓDIGO ADM ══
+let admBuf='';
+document.addEventListener('keydown',e=>{
+  if(gameEnded)return;
+  admBuf+=e.key.toLowerCase();
+  admBuf=admBuf.slice(-10);
+  if(admBuf.endsWith('eutuv67'))cmdOpenADM();
+});
+
+function cmdOpenADM(){
+  if(document.getElementById('win_adm'))return;
+  createWindow('adm','⚠ PAINEL ADM — ACESSO RESTRITO','🔐',`
+    <div style="padding:6px;display:flex;flex-direction:column;gap:4px;">
+      <div style="font-size:9px;color:#800000;text-align:center;border-bottom:1px solid #aca899;padding-bottom:4px;font-weight:bold;">ENTITY.EXE — ADM v1.0 | Código: eutuv67</div>
+
+      <div style="font-size:10px;font-weight:bold;color:#000080;margin-top:2px;">── ENTIDADE ──</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+        <button onclick="entityLevel=0;showEntityMsg('entidade resetada.');showPopup('Entidade: nível 0','ℹ️')" class="popup-btn">😴 Reset Entidade</button>
+        <button onclick="triggerEntityLevel(1);entityLevel=1;showPopup('Nível 1 ativado.','👁️')" class="popup-btn">👁️ Nível 1</button>
+        <button onclick="triggerEntityLevel(2);entityLevel=2;showPopup('Nível 2 ativado.','⚠️')" class="popup-btn">⚠️ Nível 2</button>
+        <button onclick="triggerEntityLevel(3);entityLevel=3;showPopup('Nível 3 ativado.','💀')" class="popup-btn">💀 Nível 3</button>
+        <button onclick="triggerFinalPhase();entityLevel=4;showPopup('Fase final ativada!','👁️')" class="popup-btn" style="grid-column:span 2;background:#1a0000;color:#ff0000;border-color:#ff0000;">👁️ FASE FINAL</button>
+      </div>
+
+      <div style="font-size:10px;font-weight:bold;color:#000080;margin-top:4px;">── PONTOS ──</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+        <button onclick="score+=1000;updateScoreDisplay();showToast('+1.000!')" class="popup-btn">+1.000</button>
+        <button onclick="score+=10000;updateScoreDisplay();showToast('+10.000!')" class="popup-btn">+10K</button>
+        <button onclick="score+=100000;updateScoreDisplay();showToast('+100K!')" class="popup-btn">+100K</button>
+        <button onclick="score=999999;updateScoreDisplay();checkEntityProgress();showToast('Máximo!')" class="popup-btn">💰 MAX</button>
+      </div>
+
+      <div style="font-size:10px;font-weight:bold;color:#000080;margin-top:4px;">── UPGRADES ──</div>
+      <button onclick="UPGRADES.forEach(u=>{if(!u.bought){u.bought=true;u.fn();}});updateScoreDisplay();showToast('Todos upgrades!')" class="popup-btn">⚡ Todos Upgrades</button>
+
+      <div style="font-size:10px;font-weight:bold;color:#000080;margin-top:4px;">── FINAIS ──</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+        <button onclick="closeWindow('adm');entityEnd('negociar')" class="popup-btn">🤝 Acordo</button>
+        <button onclick="closeWindow('adm');entityEnd('deletar')" class="popup-btn">💀 Deleção</button>
+        <button onclick="closeWindow('adm');entityEnd('aceitar')" class="popup-btn">🔮 Simbiose</button>
+        <button onclick="closeWindow('adm');entityEnd('ignorar')" class="popup-btn">🔇 Silêncio</button>
+      </div>
+
+      <div style="font-size:10px;font-weight:bold;color:#000080;margin-top:4px;">── POPUPS ──</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+        <button onclick="showPopup('ERRO: Falha crítica no sistema.\nCódigo: 0xENTITY_OVERFLOW','❌')" class="popup-btn">❌ Erro</button>
+        <button onclick="showPopup('AVISO: Memória corrompida.\nENTITY.EXE consumiu 87% da RAM.','⚠️')" class="popup-btn">⚠️ Aviso</button>
+        <button onclick="spawnRandomPopups()" class="popup-btn" style="grid-column:span 2;background:#001a00;color:#00ff00;border-color:#00ff00;">💥 Spam de Popups</button>
+      </div>
+
+      <button onclick="closeWindow('adm')" class="popup-btn" style="margin-top:4px;background:#000;color:#ff0000;border-color:#ff0000;">[ FECHAR ADM ]</button>
+    </div>`,300,480);
+}
+
+function spawnRandomPopups(){
+  const msgs=[
+    ['Erro fatal: ENTITY.EXE','❌'],
+    ['AVISO: Arquivo corrompido','⚠️'],
+    ['Memória insuficiente','💾'],
+    ['Conexão com ENTITY estabelecida','👁️'],
+    ['Processo desconhecido detectado','🔍'],
+    ['Firewall comprometido','🛡️'],
+    ['Registro do sistema modificado','⚙️'],
+    ['eu estou aqui','👁️'],
+  ];
+  msgs.forEach(([m,i],idx)=>setTimeout(()=>showPopup(m,i),idx*300));
+}
+
+function showToast(msg){
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:36px;left:50%;transform:translateX(-50%);background:#000080;color:#fff;font-family:"Tahoma",sans-serif;font-size:10px;padding:4px 10px;border-radius:2px;z-index:9999;white-space:nowrap;';
+  t.textContent=msg;document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1500);
+}
+
+// ══ INICIAR ══
+setTimeout(()=>{
+  addDesktopApps();
+  openWindow('fcm');
+  showPopup('Bem-vindo ao Windows XP.\n\nFreeClickMaster.exe foi iniciado automaticamente.\n\nClique para ganhar pontos!\n\nDica: explore os aplicativos do desktop.','🪟',[{txt:'OK',fn:()=>{}}]);
+},500);
+
+// Entity messages aleatórias
+setInterval(()=>{
+  if(entityLevel>=1&&!gameEnded&&Math.random()<.15){
+    const msgs=ENTITY_MSGS[Math.min(entityLevel-1,3)];
+    showEntityMsg(msgs[Math.floor(Math.random()*msgs.length)]);
+  }
+},8000);
+
+</script>
+</body>
+</html>
